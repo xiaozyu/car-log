@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#0f172a">
+    <title>車輛日誌與持有成本精算</title>
+
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+        html, body { min-height: 100vh; width: 100%; background-color: #0f172a; color: #f8fafc; }
+        body { padding: clamp(8px, 2vmin, 16px); display: flex; flex-direction: column; max-width: 560px; margin: 0 auto; }
+
+        .car-bar { display: flex; align-items: center; margin-bottom: 8px; gap: 6px; width: 100%; overflow-x: auto; scrollbar-width: none; flex-shrink: 0; }
+        .car-bar::-webkit-scrollbar { display: none; }
+        .car-select { background: #1e293b; color: #38bdf8; border: 1px solid #475569; border-radius: 8px; padding: 6px 8px; font-size: 13px; font-weight: 800; outline: none; flex: 1 1 auto; min-width: 120px; }
+        .car-btn { background: #0f172a; border: 1px solid #334155; color: #94a3b8; padding: 6px 8px; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
+        .car-btn:active { background: #38bdf8; color: #0f172a; }
+
+        .dashboard { background: linear-gradient(135deg, #1e293b, #334155); border-radius: 16px; padding: 12px; margin-bottom: 8px; border: 1px solid #475569; }
+        .dash-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+        .toggle-group { display: flex; background: #0f172a; border-radius: 8px; padding: 2px; border: 1px solid #334155; }
+        .toggle-btn { background: transparent; border: none; color: #94a3b8; padding: 4px 8px; font-size: 11px; font-weight: 700; border-radius: 6px; cursor: pointer; }
+        .toggle-btn.active { background: #38bdf8; color: #0f172a; }
+        .total-money { font-size: 26px; font-weight: 900; color: #38bdf8; line-height: 1.1; }
+
+        .custom-range-bar { display: none; align-items: center; justify-content: space-between; gap: 4px; background: #0f172a; border: 1px solid #334155; padding: 4px 8px; border-radius: 8px; margin-top: 6px; }
+        .custom-range-bar.show { display: flex; }
+        .range-input { background: #1e293b; border: 1px solid #475569; color: #f8fafc; font-size: 11px; font-weight: 700; border-radius: 4px; padding: 2px 4px; outline: none; }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 8px; padding-top: 8px; border-top: 1px solid #475569; text-align: center; }
+        .stat-box label { font-size: 9.5px; color: #94a3b8; display: block; margin-bottom: 2px; }
+        .stat-box span { font-size: 11.5px; font-weight: 800; color: #34d399; }
+
+        .compare-box { margin-top: 8px; padding-top: 8px; border-top: 1px dashed #475569; }
+        .compare-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+        .compare-title { font-size: 11px; color: #cbd5e1; font-weight: 800; }
+        .choose-brand-btn { background: #0f172a; border: 1px solid #38bdf8; color: #38bdf8; font-size: 10.5px; font-weight: 800; padding: 4px 8px; border-radius: 6px; cursor: pointer; }
+        
+        .benchmark-info { background: rgba(15, 23, 42, 0.6); border: 1px solid #334155; padding: 6px 8px; border-radius: 6px; font-size: 10px; color: #cbd5e1; margin-bottom: 6px; line-height: 1.35; }
+        .benchmark-info b { color: #38bdf8; }
+        
+        .compare-result { display: flex; flex-direction: column; gap: 4px; background: #0f172a; border: 1px solid #334155; padding: 8px 10px; border-radius: 8px; font-size: 11px; }
+        .comp-line { display: flex; justify-content: space-between; align-items: center; }
+        .comp-val-good { color: #34d399; font-weight: 800; }
+        .comp-val-bad { color: #fda4af; font-weight: 800; }
+
+        .calendar-container { background: #1e293b; border-radius: 16px; padding: 10px; border: 1px solid #334155; margin-bottom: 12px; }
+        .calendar-header { display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 15px; margin-bottom: 6px; }
+        .cal-btn { background: #0f172a; border: 1px solid #334155; color: #94a3b8; width: 32px; height: 32px; border-radius: 6px; font-size: 14px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+        .week-days { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-size: 11.5px; color: #94a3b8; font-weight: 700; margin-bottom: 4px; }
+        
+        .days-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+        .day-cell { background: #0f172a; border: 1px solid #334155; border-radius: 6px; display: flex; flex-direction: column; justify-content: space-between; padding: 3px; min-height: 52px; cursor: pointer; }
+        .day-cell.today-box { border: 2px solid #38bdf8 !important; }
+        .day-cell.today-box .day-num { color: #38bdf8 !important; font-weight: 900; }
+        .day-cell.has-data { background: rgba(56, 189, 248, 0.08); border-color: rgba(56, 189, 248, 0.4); }
+        .day-num { font-size: 10.5px; font-weight: 800; color: #94a3b8; text-align: center; }
+
+        .cell-badges { display: flex; flex-direction: column; gap: 2px; margin-top: auto; }
+        .badge { font-size: 7.5px; font-weight: 800; padding: 1px 2px; border-radius: 2px; width: 100%; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .badge-fuel { background: #e11d48; color: #fff; }
+        .badge-service { background: #d97706; color: #fff; }
+        .badge-other { background: #64748b; color: #fff; }
+        .badge-eff { background: #059669; color: #fff; }
+        .other-month { opacity: 0.15; pointer-events: none; }
+
+        .drawer-mask { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(2px); z-index: 10001; display: none; }
+        .drawer-mask.show { display: block; }
+        
+        .drawer { position: fixed; bottom: -700px; left: 0; right: 0; max-width: 560px; margin: 0 auto; background: #1e293b; border-top: 1px solid #475569; border-radius: 20px 20px 0 0; padding: 16px; z-index: 10002; transition: bottom 0.25s ease; max-height: 85vh; overflow-y: auto; }
+        .drawer.show { bottom: 0; }
+        .drawer-title { font-size: 14.5px; font-weight: 800; color: #38bdf8; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+
+        .brand-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+        .brand-btn { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 10px 6px; text-align: center; font-size: 12px; font-weight: 800; color: #f8fafc; cursor: pointer; }
+        .brand-btn:active { background: #38bdf8; color: #0f172a; }
+
+        .model-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+        .model-item { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 8px 10px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+        .model-item:active { border-color: #38bdf8; }
+        .m-name { font-size: 12px; font-weight: 800; color: #f8fafc; }
+        .m-sub { font-size: 10px; color: #94a3b8; }
+        .m-cost { font-size: 13px; font-weight: 900; color: #34d399; text-align: right; }
+
+        .type-selector { display: flex; gap: 6px; margin-bottom: 8px; }
+        .type-btn { flex: 1; padding: 8px 0; background: #0f172a; border: 1px solid #334155; color: #94a3b8; font-size: 12px; font-weight: 700; border-radius: 6px; cursor: pointer; }
+        .type-btn.active { background: #38bdf8; color: #0f172a; border-color: #38bdf8; }
+
+        .input-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+        .input-box { display: flex; flex-direction: column; gap: 2px; }
+        .input-box label { font-size: 10.5px; color: #94a3b8; font-weight: 700; }
+        .drawer-input { width: 100%; height: 38px; background: #0f172a; border: 1px solid #334155; color: #fff; padding: 0 8px; border-radius: 6px; font-size: 12px; font-weight: 700; outline: none; }
+
+        .drawer-actions { display: flex; gap: 8px; margin-top: 10px; }
+        .drawer-btn { flex: 1; height: 40px; border-radius: 6px; font-weight: 800; font-size: 13px; border: none; cursor: pointer; }
+        .btn-confirm { background: #38bdf8; color: #0f172a; }
+        .btn-clear { background: #334155; color: #fda4af; }
+
+        #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #38bdf8; color: #0f172a; padding: 6px 16px; border-radius: 50px; font-size: 11px; font-weight: 800; opacity: 0; transition: opacity 0.2s; pointer-events: none; z-index: 10020; }
+    </style>
+</head>
+<body>
+
+    <!-- 車輛切換列 -->
+    <div class="car-bar">
+        <select id="car-select" class="car-select" onchange="onCarChange(this.value)"></select>
+        <button class="car-btn" onclick="openConfigDrawer()">⚙️ 稅險設定</button>
+        <button class="car-btn" onclick="addNewCar()">➕ 新增車輛</button>
+    </div>
+
+    <!-- 儀表板 -->
+    <div class="dashboard">
+        <div class="dash-header">
+            <div>
+                <span id="dash-scope-label" style="font-size: 10px; color:#94a3b8; font-weight: 700;">當月總花費</span>
+                <div class="total-money" id="total-cost">$0</div>
+            </div>
+            <div class="toggle-group">
+                <button class="toggle-btn active" id="btn-scope-month" onclick="setScope('month')">本月</button>
+                <button class="toggle-btn" id="btn-scope-range" onclick="setScope('range')">自訂區間</button>
+                <button class="toggle-btn" id="btn-scope-total" onclick="setScope('total')">總累計</button>
+            </div>
+        </div>
+
+        <div class="custom-range-bar" id="custom-range-bar">
+            <span style="font-size:10px; color:#94a3b8;">從</span>
+            <input type="date" id="range-start" class="range-input" onchange="calculateStats()">
+            <span style="font-size:10px; color:#94a3b8;">至</span>
+            <input type="date" id="range-end" class="range-input" onchange="calculateStats()">
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-box"><label>🛣️ 總行駛里程</label><span id="stat-total-km">0 km</span></div>
+            <div class="stat-box"><label>⚡ 平均油耗</label><span id="stat-efficiency">-- km/L</span></div>
+            <div class="stat-box"><label>📉 燃油成本</label><span id="stat-fuel-km">-- $/km</span></div>
+            <div class="stat-box"><label>🛠️ 保養/其他</label><span id="stat-other-cost">$0</span></div>
+        </div>
+
+        <!-- 換車對照面板 -->
+        <div class="compare-box">
+            <div class="compare-header">
+                <span class="compare-title" id="compare-title-text">🔄 假想對照車款</span>
+                <button class="choose-brand-btn" onclick="openBrandSelectModal()">🔍 選擇 2000-2026 車款庫</button>
+            </div>
+            <div class="benchmark-info" id="benchmark-info-box"></div>
+            <div class="compare-result" id="compare-result-box"></div>
+        </div>
+    </div>
+
+    <!-- 月曆主視窗 -->
+    <div class="calendar-container">
+        <div class="calendar-header">
+            <button class="cal-btn" onclick="changeMonth(-1)">◀</button>
+            <span id="calendar-title">2026年08月</span>
+            <button class="cal-btn" onclick="changeMonth(1)">▶</button>
+        </div>
+        <div class="week-days"><div>日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div></div>
+        <div class="days-grid" id="days-grid"></div>
+    </div>
+
+    <div class="drawer-mask" id="drawer-mask" onclick="closeAllDrawers()"></div>
+
+    <!-- 2000~2026 車款庫選擇彈窗 -->
+    <div class="drawer" id="model-select-modal">
+        <div class="drawer-title">
+            <span id="brand-modal-title">1. 請選擇廠牌 (2000-2026 車款庫)</span>
+            <span onclick="closeAllDrawers()" style="cursor:pointer;">✕</span>
+        </div>
+        <div id="brand-select-step">
+            <div class="brand-grid" id="brand-grid-container"></div>
+        </div>
+        <div id="model-select-step" style="display:none;">
+            <button class="car-btn" onclick="backToBrandStep()" style="margin-bottom:8px;">◀ 返回選擇其他廠牌</button>
+            <div class="model-list" id="model-list-container"></div>
+        </div>
+    </div>
+
+    <!-- 日誌紀錄抽屜 -->
+    <div class="drawer" id="fuel-drawer">
+        <div class="drawer-title">
+            <span id="drawer-date-label">紀錄管理</span>
+            <span onclick="closeAllDrawers()" style="cursor:pointer;">✕</span>
+        </div>
+        <div class="type-selector">
+            <button class="type-btn active" id="type-fuel" onclick="setType('fuel')">⛽ 加油</button>
+            <button class="type-btn" id="type-service" onclick="setType('service')">🛠️ 保養維修</button>
+            <button class="type-btn" id="type-other" onclick="setType('other')">🅿️ 停車/其他</button>
+        </div>
+        <div class="input-row">
+            <div class="input-box">
+                <label>🚗 儀表總里程 (km)</label>
+                <input type="number" id="input-odometer" class="drawer-input" placeholder="例如: 52400">
+            </div>
+            <div class="input-box">
+                <label>💰 支出金額 ($)</label>
+                <input type="number" id="input-cost" class="drawer-input" placeholder="例如: 1450">
+            </div>
+        </div>
+        <div id="fuel-fields">
+            <div class="input-row">
+                <div class="input-box">
+                    <label>⛽ 公升數 (L)</label>
+                    <input type="number" step="0.01" id="input-liters" class="drawer-input" placeholder="例如: 42.5">
+                </div>
+                <div class="input-box" style="justify-content: flex-end; padding-bottom: 6px;">
+                    <label style="display:flex; align-items:center; gap:4px;">
+                        <input type="checkbox" id="input-isfull" checked style="accent-color:#38bdf8;"> 本次加滿
+                    </label>
+                </div>
+            </div>
+        </div>
+        <div class="input-box" style="margin-bottom: 8px;">
+            <label>📝 地點與備註</label>
+            <input type="text" id="input-note" class="drawer-input" placeholder="中油直營 / 5000km保養...">
+        </div>
+        <div class="drawer-actions">
+            <button class="drawer-btn btn-clear" onclick="deleteRecord()">刪除</button>
+            <button class="drawer-btn btn-confirm" onclick="saveRecord()">儲存紀錄</button>
+        </div>
+    </div>
+
+    <!-- 規格與稅險設定抽屜 -->
+    <div class="drawer" id="config-drawer">
+        <div class="drawer-title">
+            <span>⚙️ 本車年度稅險設定</span>
+            <span onclick="closeAllDrawers()" style="cursor:pointer;">✕</span>
+        </div>
+        <div class="input-box" style="margin-bottom: 10px;">
+            <label>🏛️ 年度牌照燃料稅總額 ($/年)</label>
+            <input type="number" id="cfg-tax" class="drawer-input" placeholder="例如: 17410 (2.0L自小客)">
+        </div>
+        <div class="input-box" style="margin-bottom: 10px;">
+            <label>🛡️ 年度車險總額 (強制+責任/乙丙式 / $/年)</label>
+            <input type="number" id="cfg-ins" class="drawer-input" placeholder="例如: 8000">
+        </div>
+        <div class="drawer-actions">
+            <button class="drawer-btn btn-confirm" onclick="saveCarConfig()">套用設定</button>
+        </div>
+    </div>
+
+    <div id="toast"></div>
+
+    <script>
+        const todayObj = new Date();
+        let currentYear = todayObj.getFullYear();
+        let currentMonth = todayObj.getMonth();
+        const todayStr = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(todayObj.getDate()).padStart(2, '0')}`;
+
+        // 2000~2026 台灣市場完整車款資料庫
+        const FULL_CAR_DATABASE = {
+            'TOYOTA': [
+                { name: '2024-2026 RAV4 2.5L Hybrid 油電 (5.5代)', costKm: 1.72, tax: 22410, ins: 28000, eff: '18.0 km/L', desc: '市區 19.2 km/L、高速 16.5 km/L ｜ 稅金 $22,410/年' },
+                { name: '2020-2026 Corolla Cross 1.8L Hybrid', costKm: 1.45, tax: 11920, ins: 24000, eff: '21.5 km/L', desc: '市區 22.0 km/L、綜合 21.5 km/L ｜ 1.8L省稅神車' },
+                { name: '2020-2026 Corolla Cross 1.8L 汽油', costKm: 2.18, tax: 11920, ins: 22000, eff: '14.2 km/L', desc: '市區 11.5 km/L、高速 16.8 km/L ｜ 稅金 $11,920/年' },
+                { name: '2019-2026 Altis 1.8L Hybrid (12代)', costKm: 1.38, tax: 11920, ins: 22000, eff: '22.5 km/L', desc: '市區 23.5 km/L、高速 21.0 km/L ｜ 省油代步首選' },
+                { name: '2013-2019 Altis 1.8L 汽油 (11代)', costKm: 2.15, tax: 11920, ins: 10000, eff: '14.5 km/L', desc: '市區 11.5 km/L、高速 17.5 km/L ｜ 國民耐用神車' },
+                { name: '2008-2013 Altis 1.8L 汽油 (10代)', costKm: 2.38, tax: 11920, ins: 8000, eff: '13.0 km/L', desc: '經典好養耐操 ｜ 綜合 13.0 km/L' },
+                { name: '2009-2016 Wish 2.0L (二代休旅)', costKm: 2.68, tax: 17410, ins: 8000, eff: '11.6 km/L', desc: '市區 9.2 km/L、高速 14.5 km/L ｜ 大空間好保養' },
+                { name: '2016-2024 Sienta 1.5L / 1.8L', costKm: 2.25, tax: 11920, ins: 12000, eff: '13.8 km/L', desc: '雙側滑門 5+2 實用機能 ｜ 綜合 13.8 km/L' },
+                { name: '2014-2023 Yaris 1.5L (3代小鴨)', costKm: 2.12, tax: 11920, ins: 9000, eff: '14.6 km/L', desc: '好停車代步小車 ｜ 綜合 14.6 km/L' },
+                { name: '2023-2026 bZ4X 純電休旅', costKm: 0.95, tax: 0, ins: 45000, eff: '5.8 km/度', desc: '純電無牌照燃料稅 ｜ 家用+快充混充約 $0.95/km' }
+            ],
+            'NISSAN': [
+                { name: '2023-2026 X-Trail 1.5T 輕油電 (VC-Turbo)', costKm: 2.18, tax: 11920, ins: 26000, eff: '14.2 km/L', desc: '1.5L可變壓縮比渦輪 ｜ 稅金 $11,920/年' },
+                { name: '2023-2026 X-Trail e-POWER 1.5T e-4ORCE', costKm: 1.82, tax: 11920, ins: 30000, eff: '17.0 km/L', desc: '純電驅動油電 ｜ 旗艦靜音雙馬達' },
+                { name: '2023-2026 Kicks e-POWER (進口)', costKm: 1.51, tax: 11920, ins: 24000, eff: '20.5 km/L', desc: '市區 23.5 km/L、高速 18.2 km/L ｜ 免充電電車體驗' },
+                { name: '2018-2024 Kicks 1.5L / 1.6L 汽油', costKm: 2.12, tax: 11920, ins: 18000, eff: '14.6 km/L', desc: '市區 12.0 km/L、高速 17.2 km/L ｜ 靈巧跨界休旅' },
+                { name: '2020-2026 Sentra 1.6L (B18 仙草)', costKm: 1.96, tax: 11920, ins: 20000, eff: '15.8 km/L', desc: '高速省油達 19.5 km/L ｜ 外型帥氣舒適' },
+                { name: '2013-2019 Super Sentra 1.8L', costKm: 2.25, tax: 11920, ins: 9000, eff: '13.8 km/L', desc: '沙發座椅大空間 ｜ 綜合 13.8 km/L' },
+                { name: '2015-2022 X-Trail 2.0L 汽油 (3代)', costKm: 2.78, tax: 17410, ins: 12000, eff: '11.2 km/L', desc: '市區 8.8 km/L、高速 14.0 km/L ｜ 舒適厚實' },
+                { name: '2012-2022 Tiida 1.6L (大魔術空間)', costKm: 2.30, tax: 11920, ins: 9000, eff: '13.5 km/L', desc: '魔術空間五門掀背 ｜ 綜合 13.5 km/L' },
+                { name: '2007-2020 Livina 1.6L (長青神車)', costKm: 2.42, tax: 11920, ins: 8000, eff: '12.8 km/L', desc: '小家庭休旅神車 ｜ 保養極便宜' },
+                { name: '2024-2026 Ariya 純電跑旅', costKm: 0.90, tax: 0, ins: 42000, eff: '6.0 km/度', desc: '日系美型純電休旅 ｜ 混充電費約 $0.90/km' }
+            ],
+            'HONDA': [
+                { name: '2023-2026 CR-V 6代 1.5T 渦輪', costKm: 2.45, tax: 11920, ins: 26000, eff: '12.6 km/L', desc: '市區 10.2 km/L、高速 15.1 km/L ｜ 空間王者' },
+                { name: '2017-2023 CR-V 5代 1.5T 渦輪', costKm: 2.42, tax: 11920, ins: 20000, eff: '12.8 km/L', desc: '1.5T 渦輪省稅強悍 ｜ 綜合 12.8 km/L' },
+                { name: '2021-2026 Fit 1.5L e:HEV 油電 4代', costKm: 1.25, tax: 11920, ins: 20000, eff: '24.8 km/L', desc: '市區達 28.5 km/L ｜ 市區代步極致省油' },
+                { name: '2023-2026 Civic 2.0L e:HEV 11代 (進口)', costKm: 1.48, tax: 17410, ins: 30000, eff: '21.0 km/L', desc: '操控與節能兼備 ｜ 綜合 21.0 km/L' },
+                { name: '2022-2026 HR-V 1.5L 3代', costKm: 2.15, tax: 11920, ins: 20000, eff: '14.5 km/L', desc: '跑旅外觀與多變魔術後座 ｜ 綜合 14.5 km/L' }
+            ],
+            'HYUNDAI': [
+                { name: '2023-2026 Tucson L Turbo Hybrid 油電', costKm: 1.55, tax: 11920, ins: 26000, eff: '19.5 km/L', desc: '1.6T 渦輪油電 230匹 ｜ 兼顧動力與省油' },
+                { name: '2022-2026 Custin 1.5T 旗艦 MPV', costKm: 2.65, tax: 11920, ins: 28000, eff: '11.8 km/L', desc: '頂級獨立雙座 7人座家庭車 ｜ 1.5T省稅' },
+                { name: '2020-2026 Venue 1.6L 跨界休旅', costKm: 2.05, tax: 11920, ins: 18000, eff: '15.2 km/L', desc: '靈巧都會跨界 ｜ 市區好開耐用' },
+                { name: '2021-2026 Ioniq 5 純電休旅', costKm: 0.90, tax: 0, ins: 45000, eff: '6.0 km/度', desc: '800V極速快充 ｜ 綜合電耗約 6.0 km/度' },
+                { name: '2005-2026 Porter 小霸王 2.5 柴油貨車', costKm: 2.66, tax: 7500, ins: 6000, eff: '10.5 km/L', desc: '柴油大扭力 ｜ 貨車年稅金 $7,500/年' }
+            ],
+            'TESLA': [
+                { name: '2022-2026 Model Y RWD / Long Range', costKm: 0.92, tax: 0, ins: 52000, eff: '6.0 km/度', desc: '全台熱銷純電休旅 ｜ 目前免牌照燃料稅' },
+                { name: '2024-2026 Model 3 煥新版 RWD', costKm: 0.82, tax: 0, ins: 48000, eff: '7.0 km/度', desc: '風阻低極致省電 ｜ 綜合實測 7.0 km/度' }
+            ],
+            'LUXGEN': [
+                { name: '2024-2026 n7 純電休旅 (國產之光)', costKm: 0.95, tax: 0, ins: 38000, eff: '5.8 km/度', desc: '國產純電 5+2 大空間 ｜ 混充電費約 $0.95/km' },
+                { name: '2014-2024 U6 2.0T / 1.8T GT', costKm: 2.85, tax: 17410, ins: 8000, eff: '10.8 km/L', desc: '強勁渦輪動力 ｜ 稅金 $17,410/年' }
+            ],
+            'MG': [
+                { name: '2022-2026 HS 1.5T 旗艦版', costKm: 2.70, tax: 11920, ins: 24000, eff: '11.5 km/L', desc: '配備滿配高CP值 ｜ 市區 8.8 km/L、高速 14.2 km/L' },
+                { name: '2024-2026 MG4 EV 純電鋼砲', costKm: 0.90, tax: 0, ins: 38000, eff: '6.2 km/度', desc: '純電後驅小鋼砲 ｜ 免牌照燃料稅' }
+            ]
+        };
+
+        let appData = JSON.parse(localStorage.getItem('multi_car_mgmt_local_2026')) || {
+            currentCarId: 'car_u6',
+            cars: {
+                'car_u6': { 
+                    name: '現役 U6 2.0T', 
+                    yearlyTax: 17410, 
+                    yearlyInsurance: 8000, 
+                    records: {} 
+                }
+            }
+        };
+
+        let activeDate = '';
+        let currentType = 'fuel';
+        let currentScope = 'month';
+        let targetCarObj = FULL_CAR_DATABASE['TOYOTA'][1]; // 預設 Corolla Cross Hybrid
+
+        function init() {
+            document.getElementById('range-start').value = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-01`;
+            document.getElementById('range-end').value = todayStr;
+
+            renderCarOptions();
+            renderCalendar();
+            calculateStats();
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.innerText = msg;
+            t.style.opacity = '1';
+            setTimeout(() => { t.style.opacity = '0'; }, 1500);
+        }
+
+        function saveAppData() {
+            localStorage.setItem('multi_car_mgmt_local_2026', JSON.stringify(appData));
+        }
+
+        function getCurrentCar() {
+            if (!appData.cars[appData.currentCarId]) {
+                appData.currentCarId = Object.keys(appData.cars)[0];
+            }
+            return appData.cars[appData.currentCarId];
+        }
+
+        function renderCarOptions() {
+            const select = document.getElementById('car-select');
+            select.innerHTML = '';
+            for (let id in appData.cars) {
+                const opt = document.createElement('option');
+                opt.value = id;
+                opt.innerText = `🚗 ${appData.cars[id].name}`;
+                if (id === appData.currentCarId) opt.selected = true;
+                select.appendChild(opt);
+            }
+        }
+
+        function onCarChange(carId) {
+            appData.currentCarId = carId;
+            saveAppData();
+            renderCalendar();
+            calculateStats();
+            showToast(`已切換：${appData.cars[carId].name}`);
+        }
+
+        function addNewCar() {
+            const name = prompt('請輸入新車輛名稱（例如：小霸王 柴油貨車）：');
+            if (!name || name.trim() === '') return;
+            const newId = 'car_' + Date.now();
+            const isComm = name.includes('小霸王') || name.includes('貨車');
+            appData.cars[newId] = { 
+                name: name.trim(), 
+                yearlyTax: isComm ? 7500 : 17410, 
+                yearlyInsurance: isComm ? 6000 : 8000, 
+                records: {} 
+            };
+            appData.currentCarId = newId;
+            saveAppData();
+            renderCarOptions();
+            renderCalendar();
+            calculateStats();
+            showToast(`已新增：${name.trim()}`);
+        }
+
+        function openBrandSelectModal() {
+            renderBrandGrid();
+            document.getElementById('brand-modal-title').innerText = '1. 請選擇廠牌 (2000-2026)';
+            document.getElementById('brand-select-step').style.display = 'block';
+            document.getElementById('model-select-step').style.display = 'none';
+
+            document.getElementById('drawer-mask').classList.add('show');
+            document.getElementById('model-select-modal').classList.add('show');
+        }
+
+        function renderBrandGrid() {
+            const container = document.getElementById('brand-grid-container');
+            container.innerHTML = '';
+            for (let b in FULL_CAR_DATABASE) {
+                const btn = document.createElement('div');
+                btn.className = 'brand-btn';
+                btn.innerText = b;
+                btn.onclick = () => selectBrand(b);
+                container.appendChild(btn);
+            }
+        }
+
+        function selectBrand(brand) {
+            document.getElementById('brand-modal-title').innerText = `2. 選擇 ${brand} 車款`;
+            document.getElementById('brand-select-step').style.display = 'none';
+            document.getElementById('model-select-step').style.display = 'block';
+
+            const listContainer = document.getElementById('model-list-container');
+            listContainer.innerHTML = '';
+
+            FULL_CAR_DATABASE[brand].forEach(item => {
+                const el = document.createElement('div');
+                el.className = 'model-item';
+                el.onclick = () => {
+                    targetCarObj = item;
+                    closeAllDrawers();
+                    calculateStats();
+                    showToast(`已套用對照：${item.name}`);
+                };
+                el.innerHTML = `
+                    <div>
+                        <div class="m-name">${item.name}</div>
+                        <div class="m-sub">${item.eff}</div>
+                    </div>
+                    <div class="m-cost">$${item.costKm.toFixed(2)}/km</div>
+                `;
+                listContainer.appendChild(el);
+            });
+        }
+
+        function backToBrandStep() {
+            document.getElementById('brand-modal-title').innerText = '1. 請選擇廠牌 (2000-2026)';
+            document.getElementById('brand-select-step').style.display = 'block';
+            document.getElementById('model-select-step').style.display = 'none';
+        }
+
+        function openConfigDrawer() {
+            const car = getCurrentCar();
+            document.getElementById('cfg-tax').value = car.yearlyTax || 17410;
+            document.getElementById('cfg-ins').value = car.yearlyInsurance || 8000;
+            document.getElementById('drawer-mask').classList.add('show');
+            document.getElementById('config-drawer').classList.add('show');
+        }
+
+        function saveCarConfig() {
+            const car = getCurrentCar();
+            car.yearlyTax = parseInt(document.getElementById('cfg-tax').value, 10) || 0;
+            car.yearlyInsurance = parseInt(document.getElementById('cfg-ins').value, 10) || 0;
+            saveAppData();
+            closeAllDrawers();
+            calculateStats();
+            showToast('稅險設定已更新');
+        }
+
+        function setScope(scope) {
+            currentScope = scope;
+            document.getElementById('btn-scope-month').classList.toggle('active', scope === 'month');
+            document.getElementById('btn-scope-range').classList.toggle('active', scope === 'range');
+            document.getElementById('btn-scope-total').classList.toggle('active', scope === 'total');
+            document.getElementById('custom-range-bar').classList.toggle('show', scope === 'range');
+
+            const labels = { month: '當月總花費', range: '自訂區間總花費', total: '全車累計總花費' };
+            document.getElementById('dash-scope-label').innerText = labels[scope];
+            calculateStats();
+        }
+
+        function setType(type) {
+            currentType = type;
+            document.getElementById('type-fuel').classList.toggle('active', type === 'fuel');
+            document.getElementById('type-service').classList.toggle('active', type === 'service');
+            document.getElementById('type-other').classList.toggle('active', type === 'other');
+            document.getElementById('fuel-fields').style.display = type === 'fuel' ? 'block' : 'none';
+        }
+
+        function changeMonth(dir) {
+            currentMonth += dir;
+            if (currentMonth > 11) { currentMonth = 0; currentYear++; }
+            if (currentMonth < 0) { currentMonth = 11; currentYear--; }
+            renderCalendar();
+            if (currentScope === 'month') calculateStats();
+        }
+
+        function closeAllDrawers() {
+            document.getElementById('drawer-mask').classList.remove('show');
+            document.getElementById('fuel-drawer').classList.remove('show');
+            document.getElementById('config-drawer').classList.remove('show');
+            document.getElementById('model-select-modal').classList.remove('show');
+        }
+
+        function openDrawer(dateStr) {
+            activeDate = dateStr;
+            const car = getCurrentCar();
+            const rec = car.records[dateStr] || { type: 'fuel', odometer: '', liters: '', cost: '', isFull: true, note: '' };
+            
+            document.getElementById('drawer-date-label').innerText = `紀錄日期：${dateStr}`;
+            setType(rec.type || 'fuel');
+            document.getElementById('input-odometer').value = rec.odometer || '';
+            document.getElementById('input-liters').value = rec.liters || '';
+            document.getElementById('input-cost').value = rec.cost || '';
+            document.getElementById('input-isfull').checked = rec.isFull !== false;
+            document.getElementById('input-note').value = rec.note || '';
+
+            document.getElementById('drawer-mask').classList.add('show');
+            document.getElementById('fuel-drawer').classList.add('show');
+        }
+
+        function saveRecord() {
+            const odo = parseFloat(document.getElementById('input-odometer').value) || 0;
+            const cost = parseInt(document.getElementById('input-cost').value, 10) || 0;
+            const liters = parseFloat(document.getElementById('input-liters').value) || 0;
+            const isFull = document.getElementById('input-isfull').checked;
+            const note = document.getElementById('input-note').value.trim();
+
+            if (cost === 0 && odo === 0) {
+                showToast('請輸入金額或里程');
+                return;
+            }
+
+            const car = getCurrentCar();
+            car.records[activeDate] = {
+                type: currentType,
+                odometer: odo,
+                cost: cost,
+                liters: currentType === 'fuel' ? liters : 0,
+                isFull: currentType === 'fuel' ? isFull : false,
+                note: note
+            };
+
+            saveAppData();
+            closeAllDrawers();
+            renderCalendar();
+            calculateStats();
+            showToast('💾 資料已儲存');
+        }
+
+        function deleteRecord() {
+            const car = getCurrentCar();
+            if (car.records[activeDate]) {
+                delete car.records[activeDate];
+                saveAppData();
+            }
+            closeAllDrawers();
+            renderCalendar();
+            calculateStats();
+            showToast('🧹 已清除該日資料');
+        }
+
+        function renderCalendar() {
+            const grid = document.getElementById('days-grid');
+            grid.innerHTML = '';
+            const mStr = String(currentMonth + 1).padStart(2, '0');
+            document.getElementById('calendar-title').innerText = `${currentYear}年${mStr}月`;
+
+            const firstDay = new Date(currentYear, currentMonth, 1).getDay();
+            const totalDays = new Date(currentYear, currentMonth + 1, 0).getDate();
+            const prevMonthDays = new Date(currentYear, currentMonth, 0).getDate();
+
+            for (let i = firstDay - 1; i >= 0; i--) {
+                const cell = document.createElement('div');
+                cell.className = 'day-cell other-month';
+                cell.innerHTML = `<span class="day-num">${prevMonthDays - i}</span>`;
+                grid.appendChild(cell);
+            }
+
+            const car = getCurrentCar();
+
+            for (let day = 1; day <= totalDays; day++) {
+                const dateKey = `${currentYear}-${mStr}-${String(day).padStart(2, '0')}`;
+                const rec = car.records[dateKey];
+
+                const cell = document.createElement('div');
+                cell.className = 'day-cell';
+                if (dateKey === todayStr) cell.classList.add('today-box');
+                if (rec) cell.classList.add('has-data');
+
+                let badgeHtml = '';
+                if (rec) {
+                    if (rec.type === 'fuel') badgeHtml += `<span class="badge badge-fuel">$${rec.cost}</span>`;
+                    else if (rec.type === 'service') badgeHtml += `<span class="badge badge-service">保養 $${rec.cost}</span>`;
+                    else badgeHtml += `<span class="badge badge-other">其他 $${rec.cost}</span>`;
+                }
+
+                cell.innerHTML = `<span class="day-num">${day}</span><div class="cell-badges">${badgeHtml}</div>`;
+                cell.onclick = () => openDrawer(dateKey);
+                grid.appendChild(cell);
+            }
+        }
+
+        function calculateStats() {
+            const car = getCurrentCar();
+            const mStr = String(currentMonth + 1).padStart(2, '0');
+            const prefix = `${currentYear}-${mStr}`;
+
+            let totalCost = 0, fuelCost = 0, otherCost = 0, totalLiters = 0;
+            const allDates = Object.keys(car.records).sort();
+            let targetDates = [];
+            let daysInScope = 30;
+
+            if (currentScope === 'month') {
+                targetDates = allDates.filter(d => d.startsWith(prefix));
+                daysInScope = 30;
+            } else if (currentScope === 'range') {
+                const sDate = document.getElementById('range-start').value;
+                const eDate = document.getElementById('range-end').value;
+                targetDates = allDates.filter(d => d >= sDate && d <= eDate);
+                if (sDate && eDate) {
+                    const diff = Math.abs(new Date(eDate) - new Date(sDate));
+                    daysInScope = Math.max(1, Math.ceil(diff / (1000 * 60 * 60 * 24)) + 1);
+                }
+            } else {
+                targetDates = allDates;
+                if (allDates.length >= 2) {
+                    const diff = Math.abs(new Date(allDates[allDates.length - 1]) - new Date(allDates[0]));
+                    daysInScope = Math.max(1, Math.ceil(diff / (1000 * 60 * 60 * 24)) + 1);
+                }
+            }
+
+            let minOdo = null, maxOdo = null;
+            targetDates.forEach(d => {
+                const rec = car.records[d];
+                const cost = Number(rec.cost) || 0;
+                totalCost += cost;
+
+                if (rec.odometer > 0) {
+                    if (minOdo === null || rec.odometer < minOdo) minOdo = rec.odometer;
+                    if (maxOdo === null || rec.odometer > maxOdo) maxOdo = rec.odometer;
+                }
+
+                if (rec.type === 'fuel') {
+                    fuelCost += cost;
+                    totalLiters += Number(rec.liters) || 0;
+                } else {
+                    otherCost += cost;
+                }
+            });
+
+            const drivenKm = (minOdo !== null && maxOdo !== null && maxOdo > minOdo) ? (maxOdo - minOdo) : 0;
+
+            document.getElementById('total-cost').innerText = `$${totalCost.toLocaleString()}`;
+            document.getElementById('stat-other-cost').innerText = `$${otherCost.toLocaleString()}`;
+            document.getElementById('stat-total-km').innerText = `${drivenKm.toLocaleString()} km`;
+
+            if (drivenKm > 0 && totalLiters > 0) {
+                document.getElementById('stat-efficiency').innerText = `${(drivenKm / totalLiters).toFixed(2)} km/L`;
+                document.getElementById('stat-fuel-km').innerText = `${(fuelCost / drivenKm).toFixed(2)} $/km`;
+            } else {
+                document.getElementById('stat-efficiency').innerText = '-- km/L';
+                document.getElementById('stat-fuel-km').innerText = '-- $/km';
+            }
+
+            // 換車持有成本對比
+            const target = targetCarObj;
+            document.getElementById('compare-title-text').innerText = `🔄 對照：${target.name}`;
+            document.getElementById('benchmark-info-box').innerHTML = `📊 <b>${target.name}</b>：${target.eff} (能源約 <b>$${target.costKm.toFixed(2)}/km</b>) ｜ 固定稅險約 <b>$${(target.tax + target.ins).toLocaleString()}/年</b><br>${target.desc}`;
+
+            const resBox = document.getElementById('compare-result-box');
+            if (drivenKm <= 0) {
+                resBox.innerHTML = `<span style="color:#94a3b8; font-size:10px;">點擊日曆日期輸入至少兩筆里程，即可開始精算比對</span>`;
+                return;
+            }
+
+            const carYearlyFixed = (car.yearlyTax || 17410) + (car.yearlyInsurance || 8000);
+            const targetYearlyFixed = target.tax + target.ins;
+
+            const curKmCost = fuelCost > 0 ? (fuelCost / drivenKm) : 2.85;
+            const fuelDiffKm = curKmCost - target.costKm;
+            const energyDiffTotal = Math.round(drivenKm * Math.abs(fuelDiffKm));
+
+            const targetProratedFixed = Math.round(targetYearlyFixed * (daysInScope / 365));
+            const curProratedFixed = Math.round(carYearlyFixed * (daysInScope / 365));
+            const fixedDiff = targetProratedFixed - curProratedFixed;
+            const netSave = Math.round(fuelDiffKm * drivenKm) - fixedDiff;
+
+            resBox.innerHTML = `
+                <div class="comp-line">
+                    <span>⛽ 純能源支出：</span>
+                    <span class="${fuelDiffKm >= 0 ? 'comp-val-good' : 'comp-val-bad'}">
+                        ${fuelDiffKm >= 0 ? `比本車省 $${energyDiffTotal.toLocaleString()} (每公里省 $${fuelDiffKm.toFixed(2)})` : `比本車多花 $${energyDiffTotal.toLocaleString()}`}
+                    </span>
+                </div>
+                <div class="comp-line">
+                    <span>🛡️ 稅險差額攤提：</span>
+                    <span class="${fixedDiff > 0 ? 'comp-val-bad' : 'comp-val-good'}">
+                        ${fixedDiff > 0 ? `比本車多花 $${fixedDiff.toLocaleString()}` : `比本車省 $${Math.abs(fixedDiff).toLocaleString()}`}
+                    </span>
+                </div>
+                <div class="comp-line" style="border-top:1px dashed #334155; padding-top:3px;">
+                    <span>⚖️ 綜合持有結算：</span>
+                    <span class="${netSave >= 0 ? 'comp-val-good' : 'comp-val-bad'}">
+                        ${netSave >= 0 ? `換車倒賺 $${netSave.toLocaleString()}` : `開現役車多省 $${Math.abs(netSave).toLocaleString()} 💰`}
+                    </span>
+                </div>
+            `;
+        }
+
+        init();
+    </script>
+</body>
+</html>
