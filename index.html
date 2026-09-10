@@ -3,8 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <link rel="manifest" href="manifest.json">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="車輛日誌">
+    <meta name="mobile-web-app-capable" content="yes">
     <meta name="theme-color" content="#0f172a">
     <title>車輛日誌與持有成本精算</title>
 
@@ -409,7 +412,6 @@
         let targetCar = 'nissan_xtrail_mhev_2024';
         let currentPhotoBase64 = null;
 
-        // 預設本機完整資料庫
         const DEFAULT_BRAND_DATABASE = {
             'toyota': {
                 name: 'TOYOTA',
@@ -771,6 +773,12 @@
             renderCarOptions();
             renderCalendar();
             calculateStats();
+
+            if ('serviceWorker' in navigator) {
+                window.addEventListener('load', () => {
+                    navigator.serviceWorker.register('./sw.js').catch(err => console.error('SW Error:', err));
+                });
+            }
         }
 
         function saveAppData() {
@@ -1422,7 +1430,6 @@
             document.getElementById('fuel-drawer').classList.add('show');
         }
 
-        // Google 表單背景同步模組 (支援每人獨立設定)
         function uploadToGoogleForm(recData) {
             if (!appData.gformId || !appData.gformEntries) return;
             const entries = appData.gformEntries.split(',').map(e => e.trim());
@@ -1463,7 +1470,6 @@
             document.body.appendChild(form);
             form.submit();
             setTimeout(() => { document.body.removeChild(form); }, 500);
-            console.log("✅ 透過隱藏表單發送成功！");
         }
 
         function saveRecord() {
@@ -1491,7 +1497,6 @@
 
             saveAppData();
 
-            // 觸發同步到 Google 表單
             uploadToGoogleForm({
                 date: activeDate,
                 carName: car.name,
