@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>生活台</title><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#12473f">
+<style>
+:root{--ink:#17231f;--mut:#56645f;--line:#d6ddd9;--bg:#f2f4f3;--card:#fff;--pri:#12473f;color-scheme:light}
+*{box-sizing:border-box}html,body{margin:0;height:100%}body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;display:flex;flex-direction:column;height:100dvh}
+main{flex:1;overflow:auto;padding:14px 14px 24px}.in{max-width:1080px;margin:0 auto}
+nav{display:flex;background:var(--pri);padding-bottom:env(safe-area-inset-bottom);flex:none}nav button{flex:1;border:0;background:none;color:#b5cfc8;font:inherit;padding:14px 2px;border-top:3px solid transparent;cursor:pointer}nav button.on{color:#fff;font-weight:700;border-color:#f3c04b}nav i{display:inline-block;width:9px;height:9px;border-radius:50%;background:#ff7d66;margin-left:5px}
+h1,h2,h3{margin:0;line-height:1.3}h2{font-size:19px;margin:20px 0 9px}h3{font-size:17px}
+button,.b,input,select,textarea{font:inherit;color:inherit}.b{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 15px;border:1px solid #b7c4be;border-radius:9px;background:#fff;text-decoration:none;cursor:pointer;white-space:nowrap}.b.p{background:var(--pri);border-color:var(--pri);color:#fff}.b.on{background:#dcebe6;border-color:var(--pri);font-weight:700}
+input,select{min-height:44px;border:1px solid #b7c4be;border-radius:9px;background:#fff;padding:0 11px;min-width:0}:focus-visible{outline:2px solid #c98a00;outline-offset:2px}
+.r{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.g{flex:1}.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:12px}.s{color:var(--mut);font-size:14px}
+.hero{border-radius:14px;padding:15px 18px;margin-bottom:12px;display:flex;align-items:center;gap:18px;flex-wrap:wrap;background:#dfe6e3}.hero .n{font-size:56px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}.hero h1{font-size:22px}
+.wx{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}.wx div{background:#fff;border:1px solid var(--line);border-radius:11px;padding:9px 12px}.wx b{font-size:21px;display:block;line-height:1.3}.wx .hot{background:#fff0dc;border-color:#e2b87a}
+.air{display:grid;gap:12px}@media(min-width:800px){.air{grid-template-columns:1.6fr 1fr}}
+svg.map{width:100%;display:block;max-height:64vh;background:#e4ebe8;border-radius:12px;touch-action:manipulation}svg.map path{stroke:#fff;cursor:pointer}svg.map path.sel{stroke:#17231f}svg.map text{text-anchor:middle;pointer-events:none;fill:#17231f;paint-order:stroke;stroke:rgba(255,255,255,.85);stroke-linejoin:round}
+.lg{display:flex;margin:9px 0;font-size:13px;border-radius:7px;overflow:hidden}.lg span{flex:1;padding:4px 2px;text-align:center}
+.row{display:flex;justify-content:space-between;gap:10px;padding:8px 2px;border-bottom:1px solid #e8edea;align-items:center}.row:last-child{border:0}.pill{border-radius:20px;padding:1px 12px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.gal{display:flex;gap:9px;overflow-x:auto;scroll-snap-type:x mandatory;align-items:flex-start;margin:10px 0}.gal figure{margin:0;flex:0 0 min(84%,440px);scroll-snap-align:start}.gal img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:10px;background:#dde4e1;display:block}.gal figcaption{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.car summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;gap:12px;align-items:center}.car summary::-webkit-details-marker{display:none}.car summary::after{content:"＋";font-size:22px;color:var(--mut)}.car[open] summary::after{content:"－"}
+dl{display:grid;grid-template-columns:72px 1fr;gap:5px 10px;margin:10px 0}dt{color:var(--mut)}dd{margin:0}ul{padding-left:20px;margin:5px 0 10px}li{margin-bottom:5px}a{color:#0d5c8c}
+.tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.tool{position:relative;background:#fff;border:1px solid var(--line);border-radius:12px;min-height:78px;display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;color:var(--ink);font-weight:600;padding:10px}.tool button{position:absolute;top:2px;right:2px;border:0;background:none;width:36px;height:36px;color:#a33}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px}.f label{display:block;font-size:14px;color:var(--mut)}.f input,.f select{width:100%;color:var(--ink);font-size:16px}textarea{width:100%;height:90px;border:1px solid #b7c4be;border-radius:9px;padding:9px}.al{background:#fff0dc;border:1px solid #e2b87a;border-radius:11px;padding:10px 14px;margin-bottom:12px}
+</style></head><body><main><div class="in" id="v"></div></main><nav id="nav"></nav>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('life_'+k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem('life_'+k,JSON.stringify(v))}catch{}};
+const ymd=d=>d.toLocaleDateString('sv-SE'),parse=s=>new Date(s+'T00:00:00'),left=s=>Math.round((parse(s)-parse(ymd(new Date())))/864e5);
+const addM=(s,n)=>{const d=parse(s),t=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);d.setDate(Math.min(t,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));return ymd(d)};
+const http=u=>/^https?:\/\//.test(u)?u:'#';
+let tab=load('tab','air');
+
+/* ===== 空汙 ===== */
+const LV=[[12.4,'良好','#8ed69a'],[30.4,'普通','#ffe169'],[50.4,'敏感族群注意','#ffb056'],[125.4,'不健康','#f2736b'],[1e9,'非常不健康','#b98ad0']];
+const lv=v=>v==null?[0,'無資料','#cfd8d4']:LV.find(l=>v<=l[0]);
+const air={...{county:'台中市',home:'沙鹿區',near:true},...load('air',{})};let topo=null,sum=load('sum',{}),sel='',err='',busy=false,wx=load('wx',null);
+const rings=t=>{ // 解 TopoJSON
+  const {scale:[sx,sy],translate:[tx,ty]}=topo.transform,cache=topo._c||=[];
+  const arc=i=>{const k=i<0?~i:i;if(!cache[k]){let x=0,y=0;cache[k]=topo.arcs[k].map(p=>{x+=p[0];y+=p[1];return[x*sx+tx,y*sy+ty]})}return i<0?[...cache[k]].reverse():cache[k]};
+  const ring=r=>r.flatMap((i,n)=>n?arc(i).slice(1):arc(i));
+  return t.type==='Polygon'?[t.arcs.map(ring)]:t.arcs.map(p=>p.map(ring));
+};
+const inR=(x,y,r)=>{let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const[a,b]=r[i],[p,q]=r[j];if((b>y)!==(q>y)&&x<(p-a)*(y-b)/(q-b)+a)c=!c}return c};
+function cent(r){let a=0,x=0,y=0;for(let i=0,j=r.length-1;i<r.length;j=i++){const f=r[j][0]*r[i][1]-r[i][0]*r[j][1];a+=f;x+=(r[j][0]+r[i][0])*f;y+=(r[j][1]+r[i][1])*f}return[x/(3*a),y/(3*a),Math.abs(a/2)]}
+function towns(){
+  const k=air.county;topo._t||={};if(topo._t[k])return topo._t[k];
+  return topo._t[k]=topo.objects.towns.geometries.filter(g=>g.properties.COUNTYNAME.replace('臺','台')===k&&g.arcs).map(g=>{
+    const polys=rings(g),all=polys.map(p=>cent(p[0])).sort((a,b)=>b[2]-a[2]),pts=polys.flatMap(p=>p[0]),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
+    return{n:g.properties.TOWNNAME,polys,c:all[0],bb:[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]}});
+}
+const hit=(t,x,y)=>x>=t.bb[0]&&x<=t.bb[2]&&y>=t.bb[1]&&y<=t.bb[3]&&t.polys.some(p=>inR(x,y,p[0])&&!p.slice(1).some(h=>inR(x,y,h)));
+const API='https://sta.colife.org.tw/STA_AirQuality_EPAIoT/v1.0/Things';
+async function page(city,skip){
+  const p=new URLSearchParams({$filter:`properties/city eq '${city}'`,$select:'properties',$expand:"Locations($select=location),Datastreams($filter=name eq 'PM2.5';$select=name;$expand=Observations($orderby=phenomenonTime desc;$top=1;$select=result,phenomenonTime))",$count:'true',$top:'1000',$skip:String(skip)});
+  const r=await fetch(API+'?'+p.toString().replace(/\+/g,'%20'),{signal:AbortSignal.timeout(45000)});if(!r.ok)throw Error('HTTP '+r.status);return r.json();
+}
+async function getAir(){
+  if(busy)return;busy=true;err='';draw('air');const k=air.county;
+  try{
+    topo||=await fetch('https://cdn.jsdelivr.net/npm/taiwan-atlas/towns-10t.json').then(r=>{if(!r.ok)throw Error('地圖下載失敗');return r.json()});
+    draw('air');getWx();
+    const city=k.replace(/^台(?=[北中南東])/,'臺'),a=await page(city,0),tot=a['@iot.count']||0,more=[];
+    for(let s=1000;s<Math.min(tot,4000);s+=1000)more.push(page(city,s));
+    const v=[a,...await Promise.all(more)].flatMap(x=>x.value||[]),ts=towns(),by={};let n=0,last=0;
+    for(const x of v){const o=x.Datastreams?.[0]?.Observations?.[0],c=x.Locations?.[0]?.location?.coordinates,t=o&&Date.parse(o.phenomenonTime),val=+o?.result;
+      if(!c||!(Date.now()-t<36e5)||o.result==null||!(val>=0&&val<500))continue;
+      const w=ts.find(w=>hit(w,c[0],c[1]));if(w){(by[w.n]||=[]).push(val);n++;last=Math.max(last,t)}}
+    if(!n)throw Error('這個縣市目前沒有即時感測資料');
+    const out={};for(const w in by){const s=by[w].sort((x,y)=>x-y),m=s.length>>1;out[w]={v:Math.round(s.length%2?s[m]:(s[m-1]+s[m])/2),n:s.length,hi:Math.round(s[Math.floor((s.length-1)*.9)])}}
+    sum[k]={at:last,n,t:out};save('sum',sum);
+  }catch(e){err=e.name==='TimeoutError'?'資料站太慢，逾時了':e.message==='Failed to fetch'?'連不上資料站':e.message}
+  busy=false;draw('air');
+}
+async function getWx(){
+  const t=topo&&towns().find(x=>x.n===air.home)||topo&&towns()[0];if(!t)return;
+  try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${t.c[1].toFixed(3)}&longitude=${t.c[0].toFixed(3)}&current=temperature_2m&hourly=precipitation_probability,wind_gusts_10m&forecast_hours=12&wind_speed_unit=ms&timezone=Asia%2FTaipei`).then(r=>{if(!r.ok)throw 0;return r.json()});
+    const top=a=>{let i=0;a.forEach((x,j)=>{if(x>a[i])i=j});return[a[i],r.hourly.time[i].slice(11,16)]};
+    wx={at:Date.now(),home:air.home,t:Math.round(r.current.temperature_2m),rain:top(r.hourly.precipitation_probability),gust:top(r.hourly.wind_gusts_10m)};save('wx',wx);draw('air')}catch{}
+}
+function map(){
+  if(!topo)return'<div class="box s">地圖載入中…</div>';
+  const ts=towns(),d=sum[air.county]?.t||{},h=ts.find(t=>t.n===air.home),kx=Math.cos((h||ts[0]).c[1]*Math.PI/180);
+  const near=air.near&&h?ts.filter(t=>Math.hypot((t.c[0]-h.c[0])*kx,t.c[1]-h.c[1])*111<13):ts;
+  const K=1000,X=x=>x*kx*K,Y=y=>-y*K,bb=[Math.min(...near.map(t=>X(t.bb[0]))),Math.min(...near.map(t=>Y(t.bb[3]))),Math.max(...near.map(t=>X(t.bb[2]))),Math.max(...near.map(t=>Y(t.bb[1])))];
+  const W=bb[2]-bb[0],H=bb[3]-bb[1],m=Math.max(W,H)*.03,u=Math.max(W,H*.95);
+  const path=t=>t.polys.map(p=>p.map(r=>'M'+r.map(q=>(X(q[0])-bb[0]).toFixed(2)+' '+(Y(q[1])-bb[1]).toFixed(2)).join('L')+'Z').join('')).join('');
+  return`<svg class="map" viewBox="${-m} ${-m} ${W+2*m} ${H+2*m}" role="img" aria-label="${esc(air.county)} PM2.5 著色圖">${[...ts].sort((a,b)=>(a.n===sel)-(b.n===sel)).map(t=>`<path d="${path(t)}" fill-rule="evenodd" fill="${lv(d[t.n]?.v)[2]}" stroke-width="${u/(t.n===sel?130:260)}" class="${t.n===sel?'sel':''}" data-town="${esc(t.n)}"><title>${esc(t.n)} ${d[t.n]?.v??'無資料'}</title></path>`).join('')}
+  ${near.map(t=>{const x=X(t.c[0])-bb[0],y=Y(t.c[1])-bb[1],wide=(X(t.bb[2])-X(t.bb[0]))/u,f=u/(air.near?24:34);return wide<.05?'':`<text x="${x}" y="${y}" font-size="${f}" stroke-width="${f/5}" font-weight="700">${wide>.09?`<tspan font-size="${f*.72}" font-weight="400">${esc(t.n.replace(/[區鄉鎮市]$/,''))}</tspan><tspan x="${x}" dy="${f}">`:'<tspan>'}${d[t.n]?.v??'–'}</tspan></text>`}).join('')}</svg>`;
+}
+function alerts(){
+  const o=[],dn=due();if(dn)o.push(dn.t);
+  return o.map(x=>`<div class="al">${esc(x)} <button class="b" data-t="tooth">看牙醫頁</button></div>`).join('');
+}
+const VIEW={
+air(){
+  const s=sum[air.county],d=s?.t||{},foc=sel||air.home,x=d[foc],L=lv(x?.v),list=Object.entries(d).sort((a,b)=>b[1].v-a[1].v),old=s&&Date.now()-s.at>72e5;
+  const w=wx&&wx.home===air.home&&Date.now()-wx.at<36e5*3?wx:null;
+  $('v').innerHTML=`${alerts()}<div class="hero" style="background:${L[2]}"><div class="n">${x?.v??'–'}</div><div><h1>${esc(foc)}　${L[1]}</h1><div>PM2.5 µg/m³${x?`，${x.n} 個感測器，偏高處 ${x.hi}`:''}</div><div style="font-size:14px">${busy?'更新中…':s?`${new Date(s.at).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})}${old?'（舊資料）':''}`:''} ${esc(err)}</div></div></div>
+  ${w?`<div class="wx"><div><span class="s">氣溫</span><b>${w.t}°</b></div><div class="${w.rain[0]>=50?'hot':''}"><span class="s">12 小時最高降雨</span><b>${w.rain[0]}%</b><span class="s">${w.rain[1]}</span></div><div class="${w.gust[0]>=10?'hot':''}"><span class="s">最大陣風預報</span><b>${w.gust[0].toFixed(0)} m/s</b><span class="s">${w.gust[1]}</span></div></div>`:''}
+  <div class="r" style="margin-bottom:10px"><button class="b ${air.near?'on':''}" data-a="near">${esc(air.home)}附近</button><button class="b ${air.near?'':'on'}" data-a="all">全${esc(air.county)}</button><button class="b" data-a="reload" ${busy?'disabled':''}>更新</button></div>
+  <div class="air"><div>${map()}<div class="lg">${LV.map((l,i)=>`<span style="background:${l[2]}">${['≤12','13–30','31–50','51–125','>125'][i]}</span>`).join('')}</div><div class="s">點區域看數字。環境部微型感測器近 1 小時中位數，和官方測站、AQI 會有差。</div></div>
+  <div><div class="box">${list.length?list.map(([n,q])=>`<div class="row"><span>${esc(n)}</span><span class="pill" style="background:${lv(q.v)[2]}">${q.v}</span></div>`).join(''):'<span class="s">還沒有資料</span>'}</div>
+  <div class="box f"><label>縣市<select id="cty">${topo?[...new Set(topo.objects.towns.geometries.map(g=>g.properties.COUNTYNAME.replace('臺','台')))].sort().map(c=>`<option ${c===air.county?'selected':''}>${esc(c)}</option>`).join(''):`<option>${esc(air.county)}</option>`}</select></label><label>我的區<select id="twn">${topo?towns().map(t=>`<option ${t.n===air.home?'selected':''}>${esc(t.n)}</option>`).join(''):`<option>${esc(air.home)}</option>`}</select></label></div></div></div>`;
+},
+car(){
+  const q=load('carq','');
+  $('v').innerHTML=`<div class="box"><h3>查任何一款車</h3><div class="r" style="margin:9px 0"><input class="g" id="cq" value="${esc(q)}" placeholder="例 Honda ZR-V" enterkeyhint="search"><button class="b p" data-a="carq">看車</button></div><div id="cres">${q?carLinks(q):'<span class="s">看照片、車主評價、影片、中古行情</span>'}</div><div class="gal" id="cgal"></div></div>
+  <h2>整理好的</h2>${CARS.map((c,i)=>`<details class="box car" data-i="${i}"><summary><div><h3>${esc(c.n)}</h3><div class="s">${esc(c.one)}</div></div></summary><div class="gal"></div>
+  <dl>${c.spec.map(x=>`<dt>${esc(x[0])}</dt><dd>${esc(x[1])}${x[2]?` <a class="s" href="${esc(x[2])}" target="_blank" rel="noopener">來源</a>`:''}</dd>`).join('')}</dl>
+  <b>車友實際回饋</b><ul>${c.fb.map(x=>`<li>${esc(x[0])} <a class="s" href="${esc(x[2])}" target="_blank" rel="noopener">${esc(x[1])}</a></li>`).join('')}</ul>${carLinks(c.q)}</details>`).join('')}<div class="s">資料整理於 2026-12-08。車友回饋是個人經驗，樣本少。照片來自 Wikimedia Commons，可能是國外版本。</div>`;
+  if(q)gallery(q,$('cgal'));
+},
+tooth(){
+  const t=tooth,nx=t.last&&addM(t.last,6),n=nx&&left(nx),ap=t.ap?.d;
+  const cal=(title,d,h)=>{const s=d.replace(/-/g,''),q=new URLSearchParams({action:'TEMPLATE',text:title});if(h){const a=h.replace(':',''),e=new Date(`${d}T${h}:00`);e.setHours(e.getHours()+1);q.set('dates',`${s}T${a}00/${ymd(e).replace(/-/g,'')}T${e.toTimeString().slice(0,5).replace(':','')}00`);q.set('ctz','Asia/Taipei')}else{const e=parse(d);e.setDate(e.getDate()+1);q.set('dates',s+'/'+ymd(e).replace(/-/g,''))}return'https://calendar.google.com/calendar/render?'+q};
+  const area=air.county+air.home;
+  $('v').innerHTML=`<div class="hero" style="background:${n==null?'#dfe6e3':n<=0?'#ffb056':'#8ed69a'}"><div class="n">${n==null?'–':Math.abs(n)}</div><div><h1>${n==null?'先填上次洗牙日期':n<=0?`天前就能洗牙了`:'天後可以再洗牙'}</h1>${nx?`<div>${nx} 起，健保每半年給付一次</div>`:''}</div></div>
+  <div class="box f"><label>上次洗牙<input type="date" id="tl" max="${ymd(new Date())}" value="${esc(t.last||'')}"></label>${nx&&n>0?`<a class="b" style="align-self:end" target="_blank" rel="noopener" href="${esc(cal('該洗牙了',nx))}">放進 Google 日曆</a>`:''}</div>
+  <h2>下次預約</h2><div class="box"><div class="f"><label>日期<input type="date" id="ad" value="${esc(ap||'')}"></label><label>時間<input type="time" id="at" value="${esc(t.ap?.h||'')}"></label><label>診所、項目<input id="an" value="${esc(t.ap?.n||'')}"></label></div><div class="r" style="margin-top:10px"><button class="b p" data-a="ap">存預約</button>${ap?`<a class="b" target="_blank" rel="noopener" href="${esc(cal('牙醫 '+(t.ap.n||''),ap,t.ap.h))}">放進 Google 日曆</a><button class="b" data-a="apdone">看完了，記一筆</button>`:''}</div></div>
+  <h2>找牙醫</h2><div class="r"><a class="b" target="_blank" rel="noopener" href="https://www.google.com/maps/search/${encodeURIComponent(area+' 牙醫 營業中')}">${esc(air.home)}附近</a><a class="b" target="_blank" rel="noopener" href="https://www.google.com/maps/search/${encodeURIComponent(area+' 牙醫 夜診')}">夜診</a><a class="b" target="_blank" rel="noopener" href="https://www.google.com/maps/search/${encodeURIComponent(air.county+' 牙醫 假日 急診')}">假日、急診</a></div>
+  <h2>看診紀錄</h2><div class="box">${t.log.length?t.log.map((l,i)=>`<div class="row"><span>${esc(l.d)}　${esc(l.n)}</span><span>${l.c?esc(l.c)+' 元 ':''}<button class="b" data-ld="${i}">刪</button></span></div>`).join(''):'<span class="s">還沒有紀錄</span>'}<div class="f" style="margin-top:10px"><label>日期<input type="date" id="ld" value="${ymd(new Date())}"></label><label>做了什麼<input id="ln" placeholder="例 洗牙、補左下"></label><label>費用<input id="lc" type="number" inputmode="numeric"></label><button class="b p" style="align-self:end" data-a="log">記錄</button></div></div>`;
+},
+tool(){
+  const ed=VIEW.ed;
+  $('v').innerHTML=`<div class="r" style="margin-bottom:12px"><h2 class="g" style="margin:0">常用</h2><button class="b" data-a="edit">${ed?'完成':'編輯'}</button></div><div class="tools">${links.map((l,i)=>`<a class="tool" ${ed?'':`target="_blank" rel="noopener" href="${esc(http(l[1]))}"`}>${esc(l[0])}${ed?`<button data-lx="${i}" aria-label="刪除 ${esc(l[0])}">✕</button>`:''}</a>`).join('')}</div>
+  ${ed?`<div class="box f" style="margin-top:12px"><label>名稱<input id="kn"></label><label>網址<input id="ku" inputmode="url" placeholder="https://"></label><button class="b p" style="align-self:end" data-a="addl">新增</button></div>`:''}
+  <h2>備份、換裝置</h2><div class="box"><div class="s" style="margin-bottom:9px">資料只存在這台。複製後貼到另一台，按還原會蓋掉那台的資料。</div><div class="r" style="margin-bottom:9px"><button class="b" data-a="exp">複製備份</button><button class="b" data-a="imp">用下面內容還原</button><span id="bm" class="s"></span></div><textarea id="bk" aria-label="備份內容"></textarea></div>`;
+}};
+/* ===== 看車 ===== */
+const CARS=[
+{n:'Nissan Qashqai e-POWER',q:'Nissan Qashqai',one:'今天 12/8 公布預接單，12 月底開賣',spec:[['價格','預售傳 125.9 萬，單一車型，正式價未定','https://c.8891.com.tw/news/22948'],['動力','1.5T 發電＋馬達驅動，歐規 205 匹','https://c.8891.com.tw/news/22825'],['尺寸','4425×1835×1625，軸距 2665 mm','https://c.8891.com.tw/news/22870'],['對手','Honda ZR-V 119.9 萬','https://speed.ettoday.net/news/3282840']],fb:[['台灣還沒交車，沒有車主回饋。媒體預期上市後價格可能再降','ETtoday','https://speed.ettoday.net/news/3282840']]},
+{n:'Nissan X-Trail',q:'Nissan X-Trail',one:'99.9–151.9 萬，輕油電或 e-POWER',spec:[['價格','99.9–151.9 萬（2026/7）','https://news.u-car.com.tw/Nissan/X-Trail/7233/article/351782'],['油耗','e-POWER 官方平均 17.5 km/L','https://www.mobile01.com/topicdetail.php?f=263&t=6747827'],['大錢','e-POWER 高壓電池更換 129,880 元','https://news.u-car.com.tw/Nissan/X-Trail/7233/article/351782']],fb:[['夏天 14–15、冬天 16–16.5 km/L','PTT 車主','https://www.ptt.cc/bbs/car/M.1770569604.A.D21.html'],['超短程加怠速，只有 12 km/L','PTT 車主','https://www.pttweb.cc/bbs/car/M.1680367983.A.F18'],['安靜，但怠速時引擎突然啟動的震動不習慣','車聚多位車主','https://www.carnews.com/tuning/news_/393503'],['國產輕油電：馬達換引擎時有明顯落差感','Mobile01','https://www.mobile01.com/topicdetail.php?f=263&t=6885573'],['大雨天車道輔助會跳掉','Mobile01 車主','https://www.mobile01.com/topicdetail.php?f=263&t=6885573&p=4']]},
+{n:'Nissan Kicks',q:'Nissan Kicks',one:'69.9 萬起，便宜簡單，大改款已確定要來',spec:[['價格','入門限時 69.9 萬（2026/7）','https://cars.tvbs.com.tw/tag/NISSAN+KICKS'],['動力','1.6 自然進氣＋CVT',''],['注意','現在賣的是上一代，新一代確定導入','https://cars.tvbs.com.tw/tag/NISSAN+KICKS']],fb:[['8891 評價 3.45 分（21 則），最多人嫌動力不足','8891','https://c.8891.com.tw/nissan/kicks/Comment.html'],['市區 10–12、高速 19 km/L 以上；保養兩千多','Mobile01 車主','https://www.mobile01.com/topicdetail.php?f=263&t=6244256'],['跟車會急加速，不舒服','8891 車主','https://c.8891.com.tw/m/kindsum/16859/comment'],['市區隔音不錯，高速胎噪大、會左右晃','PTT 車主','https://www.ptt.cc/bbs/car/M.1673326696.A.9B9.html']]},
+{n:'Toyota Corolla Cross',q:'Toyota Corolla Cross',one:'銷售冠軍，省油保值，隔音被嫌',spec:[['價格','60 週年版 汽油 88.9、油電 91.9 萬','https://news.u-car.com.tw/toyota/corolla%20cross/7183/overall'],['油耗','官方 汽油 14.5、油電 23.5 km/L','https://zonchi.tw/article/corolla-cross'],['安全','TNCAP 五星（2023 測汽油豪華版）','https://www.nownews.com/news/6863534']],fb:[['油電跑 4.3 萬公里，18–19 km/L，隔音真的爛','Mobile01 車主','https://www.mobile01.com/topicdetail.php?f=264&t=7028624&p=2'],['2025 年式隔音有感提升，平均 20.4 km/L','PTT 車主','https://www.pttweb.cc/bbs/car/M.1735130727.A.31D'],['油電版有繼電器故障案例，會突然失去動力','整理文','https://zonchi.tw/article/corolla-cross'],['一般保養約 6 千，報價單要自己刪項目','PTT 車主','https://www.ptt.best/bbs/car/M.1751898750.A.337.html']]}];
+function carLinks(q){
+  const e=encodeURIComponent,ai=`幫我整理 ${q} 在台灣的資料，先上網查，繁中、直接給數字、附來源：\n1. 現在售價、等級差異、有沒有要改款\n2. 車主實際回饋：PTT、Mobile01、8891 各挑正反意見\n3. 實測油耗、保養費、通病召回\n4. 跟 2 款對手比\n5. 適合和不適合誰`;
+  return`<div class="r">${[['用 Claude 整理','https://claude.ai/new?q='+e(ai)],['車主評價','https://www.google.com/search?q='+e(q+' 車主 心得 缺點 (site:ptt.cc OR site:mobile01.com)')],['影片','https://www.youtube.com/results?search_query='+e(q+' 試駕 車主')],['看更多照片','https://www.google.com/search?tbm=isch&q='+e(q+' 內裝 外觀')],['找中古','https://auto.8891.com.tw/?key='+e(q)]].map((x,i)=>`<a class="b ${i?'':'p'}" target="_blank" rel="noopener" href="${esc(x[1])}">${x[0]}</a>`).join('')}</div>`;
+}
+const galC={};
+async function gallery(q,el){
+  if(!el||el.dataset.q===q)return;el.dataset.q=q;el.innerHTML='<span class="s">照片載入中…</span>';
+  try{
+    const p=galC[q]||=fetch('https://commons.wikimedia.org/w/api.php?'+new URLSearchParams({action:'query',format:'json',origin:'*',generator:'search',gsrnamespace:6,gsrlimit:24,gsrsearch:`intitle:"${q.replace(/"/g,'')}" filetype:bitmap`,prop:'imageinfo',iiprop:'url|extmetadata|size',iiurlwidth:640,iiextmetadatafilter:'Artist|LicenseShortName'})).then(r=>r.json());
+    const j=await p;if(el.dataset.q!==q)return;
+    const year=t=>Math.max(0,...(t.match(/20[12]\d/g)||[]).map(Number));
+    const l=Object.values(j.query?.pages||{}).filter(x=>x.imageinfo?.[0]?.thumburl&&x.imageinfo[0].width>x.imageinfo[0].height).sort((a,b)=>year(b.title)-year(a.title)).slice(0,10);
+    const txt=h=>new DOMParser().parseFromString(h||'','text/html').body.textContent.trim();
+    el.innerHTML=l.length?l.map(x=>{const i=x.imageinfo[0],m=i.extmetadata||{};return`<figure><a href="${esc(http(i.descriptionurl))}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(http(i.thumburl))}" alt="${esc(x.title.replace(/^File:|\.\w+$/g,''))}"></a><figcaption>${esc(x.title.replace(/^File:|\.\w+$/g,''))}｜${esc(txt(m.Artist?.value).slice(0,30))} ${esc(m.LicenseShortName?.value)}</figcaption></figure>`}).join(''):'<span class="s">沒有免費圖庫照片，按「看更多照片」</span>';
+  }catch{delete galC[q];el.dataset.q='';el.innerHTML='<span class="s">照片載入失敗</span>'}
+}
+/* ===== 牙醫、工具 ===== */
+const tooth={last:'',ap:null,log:[],...load('tooth',{})};
+let links=load('links',[['巨擎導航','https://xiaozyu.github.io/GQMap/'],['選車（8891）','https://auto.8891.com.tw/#car'],['車輛日誌','https://xiaozyu.github.io/car-log/'],['薪資','https://xiaozyu.github.io/salary-note/'],['空品監測網','https://airtw.moenv.gov.tw/'],['Claude','https://claude.ai/']]);
+function due(){
+  if(tooth.ap?.d){const n=left(tooth.ap.d);if(n>=0&&n<=3)return{t:`牙醫預約：${n===0?'今天':n===1?'明天':n+' 天後'} ${tooth.ap.h||''} ${tooth.ap.n||''}`}; if(n>=0)return null}
+  if(tooth.last&&left(addM(tooth.last,6))<=0)return{t:'距離上次洗牙滿半年，可以約了'};return null;
+}
+function nav(){$('nav').innerHTML=[['air','空汙'],['car','看車'],['tooth','牙醫'],['tool','工具']].map(([k,t])=>`<button data-t="${k}" class="${k===tab?'on':''}">${t}${k==='tooth'&&due()?'<i></i>':''}</button>`).join('')}
+function draw(only){if(only&&only!==tab)return;nav();VIEW[tab]()}
+const keepT=()=>{save('tooth',tooth);draw()};
+document.addEventListener('click',async e=>{
+  const p=e.target.closest('[data-town]');if(p){sel=sel===p.dataset.town?'':p.dataset.town;return draw('air')}
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.t){tab=d.t;save('tab',tab);draw();document.querySelector('main').scrollTop=0;if(tab==='air')fresh();return}
+  if(d.ld!=null){tooth.log.splice(+d.ld,1);return keepT()}
+  if(d.lx!=null){e.preventDefault();links.splice(+d.lx,1);save('links',links);return draw()}
+  switch(d.a){
+    case'near':case'all':air.near=d.a==='near';save('air',air);return draw('air');
+    case'reload':return getAir();
+    case'carq':save('carq',$('cq').value.trim());return draw('car');
+    case'ap':{const v=$('ad').value;tooth.ap=v?{d:v,h:$('at').value,n:$('an').value.trim()}:null;return keepT()}
+    case'apdone':tooth.log.unshift({d:tooth.ap.d,n:tooth.ap.n||'看診',c:''});if(/洗牙/.test(tooth.ap.n)&&tooth.ap.d>(tooth.last||''))tooth.last=tooth.ap.d;tooth.ap=null;return keepT();
+    case'log':{const v={d:$('ld').value,n:$('ln').value.trim(),c:$('lc').value};if(!v.d||!v.n)return $('ln').focus();tooth.log.unshift(v);tooth.log.sort((a,b)=>b.d.localeCompare(a.d));if(/洗牙/.test(v.n)&&v.d>(tooth.last||''))tooth.last=v.d;return keepT()}
+    case'edit':VIEW.ed=!VIEW.ed;return draw();
+    case'addl':{const n=$('kn').value.trim();let u=$('ku').value.trim();if(u&&!/^https?:/.test(u))u='https://'+u;if(!n||!u)return;links.push([n,u]);save('links',links);return draw()}
+    case'exp':{const t=JSON.stringify({app:'life',air,tooth,links});$('bk').value=t;try{await navigator.clipboard.writeText(t);$('bm').textContent='已複製'}catch{$('bm').textContent='請手動全選複製'}return}
+    case'imp':try{const j=JSON.parse($('bk').value);if(j.app!=='life'||!Array.isArray(j.links)||!Array.isArray(j.tooth?.log))throw 0;links=j.links.filter(l=>Array.isArray(l)).map(l=>[String(l[0]),String(l[1])]);const D=/^\d{4}-\d\d-\d\d$/;Object.assign(tooth,{last:D.test(j.tooth.last)?j.tooth.last:'',ap:D.test(j.tooth.ap?.d)?j.tooth.ap:null,log:j.tooth.log.filter(l=>D.test(l?.d))});if(j.air?.county&&j.air?.home)Object.assign(air,{county:String(j.air.county),home:String(j.air.home),near:!!j.air.near});save('links',links);save('tooth',tooth);save('air',air);draw();$('bm').textContent='已還原'}catch{$('bm').textContent='內容不對'}
+  }
+});
+document.addEventListener('change',e=>{
+  if(e.target.id==='tl'){tooth.last=e.target.value;keepT()}
+  if(e.target.id==='cty'){air.county=e.target.value;air.home=towns()[0]?.n||'';air.near=false;sel='';save('air',air);getAir()}
+  if(e.target.id==='twn'){air.home=e.target.value;sel='';save('air',air);draw('air');getWx()}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.target.id==='cq')document.querySelector('[data-a=carq]').click()});
+document.addEventListener('toggle',e=>{const t=e.target;if(t.matches?.('.car')&&t.open)gallery(CARS[+t.dataset.i].q,t.querySelector('.gal'))},true);
+const fresh=()=>{if(!topo||!(Date.now()-(sum[air.county]?.at||0)<15*6e4))getAir()};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tab==='air')fresh()});
+draw();if(tab==='air')fresh();
+if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
