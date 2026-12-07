@@ -182,18 +182,66 @@ const SC=[
 ['藥妝',[['ri',3.3,'切「天天刷」',RI],['cube',3,'切「樂饗購」',CB],['uni',3,'康是美才有 3%','其他藥妝 1%']]],
 ['百貨',[['ri',3.3,'切「大筆刷」',RI],['cube',3,'切「樂饗購」',CB],['uni',1,'直接刷','']]],
 ['高鐵、計程車',[['ri',3.3,'切「天天刷」',RI],['uni',1,'直接刷','']]],
-['LINE Pay',[['ri',3.8,'切「Pay著刷」，先領券','2.3%＋領券 1.5%，券每月上限 500 點、到 12/31；'+RI]]],
+['LINE Pay',[['ri',left('2026-12-31')>=0?3.8:2.3,'切「Pay著刷」，先領券','2.3%＋領券 1.5%，券每月上限 500 點、到 12/31；'+RI]]],
 ['國外實體店',[['uni',11,'直接刷','8% 加碼每月上限 500 點，刷 6,250 就滿，之後 3%；歐盟英國除外'],['cos',5,'每月先登錄','加碼每月上限 600'],['ri',3.3,'切「玩旅刷」',RI],['cube',3,'切「趣旅行」',CB]]],
 ['保費',[['ri',1.3,'免切換',''],['cos',.5,'直接刷','或選 12 期 0 利率']]],
 ['其他一般店',[['uni',1,'直接刷','無上限'],['cos',1,'直接刷','無上限'],['ri',[0,6].includes(new Date().getDay())?2:.3,'假日先切「假日刷」2%','平日 0.3%']]]];
+const RL_ON=left('2026-12-31')>=0,LP='LINE Pay 2.3%＋領券 1.5%，券每月上限 500 點、到 12/31；直接刷改切「好饗刷」3.3%';
+const RL=RL_ON?['ri',3.8,'切「Pay著刷」，LINE Pay 綁卡',LP]:['ri',3.3,'切「好饗刷」',RI];
+SC.unshift(
+['麥當勞',[['cube',4.2,'切「樂饗購」，用麥當勞 App 點餐刷卡','3%＋App 加碼 1.2%（每季上限 50 點）；'+CB],RL]],
+['肯德基',[RL,['cube',3,'切「樂饗購」',CB]]],
+['摩斯漢堡',[RL,['cube',3,'切「樂饗購」',CB],['yt',1.2,'直接刷','']]],
+['三商巧福',[['ri',3.3,'切「好饗刷」','先問門市收不收卡；'+RI],['cube',3,'切「樂饗購」',CB],['yt',1.2,'直接刷','']]]);
+SC.splice(4,0,SC.splice(SC.findIndex(x=>x[0]==='萬家福／家樂福'),1)[0]);
+// 店家優惠（查於 2026-12-08）：[店, 內容, 開始, 結束, 代碼]
+const DEAL=[
+['麥當勞','中杯可樂、雪碧或檸檬紅茶 買一送一（App 券）','','2026-12-15'],
+['麥當勞','指定經典全餐送玉米湯或中薯（App 券）','','2026-12-26'],
+['麥當勞','10 塊雞塊送 6 塊（App 券）','','2026-12-26'],
+['麥當勞','麥脆鷄腿 1 塊送中薯（App 券）','','2026-12-27'],
+['麥當勞','得來速出示 VIP 圖，加 10 元選小薯、薯餅或蛋捲','','2026-12-31'],
+['麥當勞','週三、四 LINE Pay 滿 149 回饋 3%','','2026-12-31'],
+['麥當勞','週四、五 App 點餐用街口滿 200 回饋 8%（最高 20 元）','','2026-12-31'],
+['麥當勞','甜心卡 39 元，買 A 送 B','','2027-03-31'],
+['麥當勞','1+1：麥香鷄＋小可樂 50 元；鷄腿＋小可樂 69 元','',''],
+['肯德基','88 元：咔啦脆雞＋小薯＋中杯檸檬紅茶','','2026-12-20','16164'],
+['肯德基','110 元：原味脆雞堡＋蛋撻＋小薯＋小綠茶','','2026-12-20','26990'],
+['肯德基','244 元：咔啦脆雞 4＋蛋撻 2','','2026-12-20','16216'],
+['肯德基','269 元：咔啦脆雞 5＋小綠茶 2','','2026-12-20','16678'],
+['肯德基','126 元：脆雞堡＋花生脆雞堡＋小飲 2','','2026-12-30','16212'],
+['肯德基','99 元：蛋撻＋冰奶茶＋薯餅','','2026-12-31','50516'],
+['肯德基','95 元：咔啦雞腿堡＋原味脆雞堡','','','50566'],
+['肯德基','89 元：咔啦雞腿堡＋蛋撻','','','50475'],
+['肯德基','135 元：咔啦脆雞＋咔啦雞腿堡＋小可樂','','','40610'],
+['摩斯漢堡','89 元：大麥薑燒珍珠堡＋大冰紅茶','','2026-12-15'],
+['摩斯漢堡','79 元：貝果蛋堡或紅豆乳酪貝果＋大冰紅茶','','2026-12-15'],
+['摩斯漢堡','康普蒟蒻冰茶 買一送一','','2026-12-15'],
+['摩斯漢堡','79 元：經典蛋堡＋方塊薯餅＋大冰紅茶（早餐，App 或點餐機）','2026-12-09','2026-12-13','122509'],
+['摩斯漢堡','79 元：米派＋中杯咖啡（App 或點餐機）','2026-12-14','2026-12-20','122514'],
+['摩斯漢堡','359 元聖誕雙人餐（App 或點餐機）','2026-12-23','2026-12-27','122523'],
+['摩斯漢堡','189 元：炸蝦堡＋6 塊雞塊＋薯餅＋大冰紅茶','2026-12-16','2027-01-03'],
+['摩斯漢堡','79 元：新咕咕雞堡或鱈魚堡＋大冰紅茶','2026-12-16','2027-01-03'],
+['摩斯漢堡','MOS 熱狗第 2 件半價','','2027-01-03'],
+['摩斯漢堡','壽星 60 天內：燒肉珍珠堡＋薯條＋紅茶 135 元（App 會員）','',''],
+['三商巧福','189 元：汕頭牛肉麵＋青菜＋中杯飲料（原 265）','2026-12-17','2027-01-14'],
+['三商巧福','179 元：油蔥雞肉飯＋牛蒡絲＋中杯飲料（原 240）','2026-12-17','2027-01-14'],
+['三商巧福','壽星當月：原汁牛肉麵買一送一（i 美食卡 App）','',''],
+['三商巧福','每月 3 號會員日：原汁牛肉麵＋青菜 135 元','',''],
+['三商巧福','中信 ATM 交易後拿酷碰券，雙人套餐 333 元','','2026-12-31'],
+['萬家福／家樂福','每月 1 號 uniopen 刷滿 799，加 1 元換購','','2026-12-31'],
+['萬家福／家樂福','uniopen 線上購物 7%（限量）','','2026-12-31']];
+const deals=n=>DEAL.filter(x=>x[0]===n&&(!x[3]||left(x[3])>=0)).map(x=>({t:x[1],w:x[2]&&left(x[2])>0?x[2]:'',e:x[3],c:x[4]})).sort((a,b)=>!!a.w-!!b.w||(a.e||'9').localeCompare(b.e||'9'));
+const md=d=>+d.slice(5,7)+'/'+ +d.slice(8);
+const dealRow=x=>`<div class="row"><span class="g">${esc(x.t)}<br><span class="${x.w?'soon':x.e&&left(x.e)<=3?'late':'s'}">${x.w?md(x.w)+' 開始'+(x.e?'，到 '+md(x.e):''):x.e?'到 '+md(x.e):'沒標期限'}</span></span>${x.c?`<button class="b" data-cp="${x.c}">${x.c}</button>`:''}</div>`;
 const YL=[['菁英',0],['鈦金',3],['翡翠',5],['鑽石',10]];
 for(const n of['萬家福／家樂福','中油、充電','台塑加油','餐廳、外送','網購','藥妝','百貨','高鐵、計程車','其他一般店'])SC.find(x=>x[0]===n)[1].push(['yt',1.2,'直接刷','無上限']);
 SC.find(x=>x[0]==='國外實體店')[1].push(['yt',2.2,'直接刷','無上限']);
 const cards={own:['uni','cube','ri','cos','yt'],cus:[],yl:0,yt:1,...load('cards',{yt:1})};
 if(load('cards',null)&&!load('cards',{}).yt){cards.own.push('yt');cards.yt=1;save('cards',cards)} // 舊資料補上元大
-let scene=load('scene','7-11');
+let scene=load('scene','麥當勞');
 function rank(){
-  const r=(SC.find(x=>x[0]===scene)||SC[0])[1].filter(x=>cards.own.includes(x[0])).map(x=>x[0]==='yt'&&scene==='餐廳、外送'?['yt',+(1.2+(YL[cards.yl]||YL[0])[1]).toFixed(1),'直接刷',(YL[cards.yl]||YL[0])[1]?`${YL[cards.yl][0]}會員加碼 ${YL[cards.yl][1]}%，每年上限 ${['','3,000','8,000','30,000'][cards.yl]} 元`:'菁英會員沒有加碼，鈦金以上才有']:x).map(x=>({n:CARD[x[0]][0],p:x[1],h:x[2],w:x[3],e:left(CARD[x[0]][1])<0}));
+  const r=(SC.find(x=>x[0]===scene)||SC[0])[1].filter(x=>cards.own.includes(x[0])).map(x=>x[0]==='yt'&&['餐廳、外送','摩斯漢堡','三商巧福'].includes(scene)?['yt',+(1.2+(YL[cards.yl]||YL[0])[1]).toFixed(1),'直接刷',(YL[cards.yl]||YL[0])[1]?`${YL[cards.yl][0]}會員加碼 ${YL[cards.yl][1]}%，每年上限 ${['','3,000','8,000','30,000'][cards.yl]} 元`:'菁英會員沒有加碼，鈦金以上才有']:x).map(x=>({n:CARD[x[0]][0],p:x[1],h:x[2],w:x[3],e:left(CARD[x[0]][1])<0}));
   cards.cus.forEach(c=>{if(+c.p>0&&(c.s?c.s===scene:!/^Costco 店內/.test(scene)))r.push({n:c.n,p:+c.p,h:c.s?'':'一般回饋',w:'',e:false})});
   return r.sort((a,b)=>a.e-b.e||b.p-a.p);
 }
@@ -218,7 +266,7 @@ home(){
   $('v').innerHTML=`<div class="hd"><h1 style="font-size:22px">${h.getMonth()+1}月${h.getDate()}日 週${'日一二三四五六'[h.getDay()]}</h1></div>
   <div class="dash"><div class="box"><button class="airt" data-t="air" style="background:${L[2]}"><b>${x?.v??'–'}</b><span><b style="font-size:18px">${esc(air.home)} 空氣${L[1]}</b><br><span style="font-size:14px">PM2.5，點開看著色圖${busy?'，更新中':''}</span></span></button>${w?`<div class="r" style="margin-top:10px;gap:16px"><span>${w.t}°</span><span class="${w.rain[0]>=50?'soon':''}">雨 ${w.rain[0]}%（${w.rain[1]}）</span><span class="${w.gust[0]>=10?'soon':''}">陣風 ${w.gust[0].toFixed(0)} m/s（${w.gust[1]}）</span></div>`:''}</div>
   ${tile('待辦','todo',`${td.length?td.map(t=>todoRow(t)+'</div>').join(''):'<div class="s">沒有待辦</div>'}<div class="r" style="margin-top:9px"><input class="g" id="qt" placeholder="記一件事" enterkeyhint="done"><button class="b p" data-a="qadd">加</button></div>`)}
-  ${tile('刷哪張','card',`<div class="chips">${['7-11','全聯','中油、充電','餐廳、外送','網購','Costco 店內'].map(q=>`<button class="b ${q===scene?'on':''}" data-sc="${q}">${q}</button>`).join('')}</div>${top?`<div class="rank top"><b>${top.p}%</b><span><b>${esc(top.n)}</b><br><span class="s">${esc(top.h)}${top.e?'（權益已過期）':''}</span></span></div>`:'<div class="s" style="margin-top:9px">這個場景你勾的卡都沒有回饋</div>'}`)}
+  ${tile('刷哪張、優惠','card',`<div class="chips">${['麥當勞','肯德基','摩斯漢堡','三商巧福','萬家福／家樂福','7-11','全聯','中油、充電'].map(q=>`<button class="b ${q===scene?'on':''}" data-sc="${q}">${q}</button>`).join('')}</div>${top?`<div class="rank top"><b>${top.p}%</b><span><b>${esc(top.n)}</b><br><span class="s">${esc(top.h)}${top.e?'（權益已過期）':''}</span></span></div>`:'<div class="s" style="margin-top:9px">這個場景你勾的卡都沒有回饋</div>'}${deals(scene).filter(x=>!x.w).slice(0,3).map(dealRow).join('')}`)}
   ${tile('車輛保養','mt',m.length?m.map(x=>`<div class="row"><span>${esc(x.c)} ${x.n}</span><span class="${x.lv===2?'late':'soon'}">${mtTxt(x)}</span></div>`).join(''):`<div class="s">${mtCars().length?'目前沒有快到期的':'還沒設定車子'}</div>`)}
   ${tile('牙醫','tooth',`<div class="${dn?'soon':'s'}">${dn?esc(dn.t):tooth.ap?.d&&left(tooth.ap.d)>=0?`預約 ${esc(tooth.ap.d)} ${esc(tooth.ap.h)}`:nx?`${left(nx)} 天後可以洗牙（${nx}）`:'填上次洗牙日期，會幫你倒數'}</div>`)}
   ${tile('看車','car',`<div class="chips">${CARS.map((c,i)=>`<button class="b" data-cari="${i}">${esc(c.n.replace(/Nissan |Toyota |Luxgen |Foxtron | e-POWER|（電車）/g,''))}</button>`).join('')}<a class="b" target="_blank" rel="noopener" href="https://auto.8891.com.tw/#car">找中古、避雷</a></div>`)}
@@ -233,8 +281,9 @@ card(){
   const r=rank(),ex=cards.own.filter(k=>CARD[k]&&left(CARD[k][1])<0);
   $('v').innerHTML=`${ex.length?`<div class="al">${ex.map(k=>CARD[k][0]).join('、')} 的權益期限已過，回饋可能變了。</div>`:''}<h2 style="margin-top:0">在哪裡消費？</h2><div class="chips">${SC.map(x=>`<button class="b ${x[0]===scene?'on':''}" data-sc="${esc(x[0])}">${esc(x[0])}</button>`).join('')}</div>
   <h2>${esc(scene)}</h2><div class="box">${r.length?r.map((x,i)=>`<div class="rank ${i?'':'top'}"><b>${x.p}%</b><span><b>${esc(x.n)}</b>　${esc(x.h)}${x.w?`<br><span class="s">${esc(x.w)}</span>`:''}${x.e?'<br><span class="late">權益已過期</span>':''}</span></div>`).join(''):'你勾的卡在這裡都沒有整理到回饋。'}</div>
+  ${DEAL.some(x=>x[0]===scene)?`<h2>${esc(scene)} 優惠</h2><div class="box">${deals(scene).map(dealRow).join('')||'之前查的都過期了'}<div class="r" style="margin-top:10px"><a class="b" target="_blank" rel="noopener" href="https://claude.ai/new?q=${encodeURIComponent('查台灣「'+scene+'」現在有效的優惠、優惠代碼、信用卡和行動支付回饋，先上網查，繁中條列、附期限和來源')}">用 Claude 查最新</a></div></div>`:''}
   <h2>我有的卡</h2><div class="box"><div class="chips">${Object.entries(CARD).map(([k,v])=>`<button class="b ${cards.own.includes(k)?'on':''}" data-own="${k}">${cards.own.includes(k)?'✓ ':''}${v[0]}</button>`).join('')}</div>${cards.own.includes('yt')?`<div class="f" style="margin-top:10px"><label>元大會員等級<select id="yl">${YL.map((x,i)=>`<option value="${i}" ${i===cards.yl?'selected':''}>${x[0]}</option>`).join('')}</select></label></div>`:''}${cards.cus.map((c,i)=>`<div class="row"><span class="g">${esc(c.n)}　${esc(c.p)}%　<span class="s">${esc(c.s||'所有場景')}</span></span><button class="x" data-cx="${i}" aria-label="刪除">✕</button></div>`).join('')}
-  <div class="f" style="margin-top:12px"><label>其他卡<input id="xn"></label><label>回饋 %<input id="xp" type="number" step="0.1" inputmode="decimal"></label><label>場景<select id="xs"><option value="">所有場景</option>${SC.map(x=>`<option>${esc(x[0])}</option>`).join('')}</select></label><button class="b p" style="align-self:end" data-a="xadd">加卡</button></div></div><div class="s">整理於 2026-12-08，中信、CUBE、元大權益到 12/31。條款很細，大筆消費前到銀行 App 再確認。</div>`;
+  <div class="f" style="margin-top:12px"><label>其他卡<input id="xn"></label><label>回饋 %<input id="xp" type="number" step="0.1" inputmode="decimal"></label><label>場景<select id="xs"><option value="">所有場景</option>${SC.map(x=>`<option>${esc(x[0])}</option>`).join('')}</select></label><button class="b p" style="align-self:end" data-a="xadd">加卡</button></div></div><div class="s">卡片和店家優惠整理於 2026-12-08，代碼可能提早下架。中信、CUBE、元大權益到 12/31。條款很細，大筆消費前到銀行 App 再確認。</div>`;
 },
 mt(){
   const cs=mtCars();if(!cs.some(c=>c.n===mtc))mtc=cs[0]?.n||'';const c=cs.find(c=>c.n===mtc);
@@ -257,6 +306,7 @@ document.addEventListener('click',async e=>{
   const p=e.target.closest('[data-town]');if(p){sel=sel===p.dataset.town?'':p.dataset.town;return draw('air')}
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.t){tab=d.t;draw();document.querySelector('main').scrollTop=0;if(tab==='air'||tab==='home')fresh();return}
+  if(d.cp){try{await navigator.clipboard.writeText(d.cp);b.textContent='已複製'}catch{b.textContent=d.cp}return}
   if(d.sc){scene=d.sc;save('scene',scene);return draw()}
   if(d.own){cards.own=cards.own.includes(d.own)?cards.own.filter(x=>x!==d.own):[...cards.own,d.own];save('cards',cards);return draw()}
   if(d.cx!=null){cards.cus.splice(+d.cx,1);save('cards',cards);return draw()}
