@@ -5,7 +5,7 @@
 :root{--ink:#17231f;--mut:#56645f;--line:#d6ddd9;--bg:#f2f4f3;--card:#fff;--pri:#12473f;color-scheme:light}
 *{box-sizing:border-box}html,body{margin:0;height:100%}body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;display:flex;flex-direction:column;height:100dvh}
 main{flex:1;overflow:auto;padding:14px 14px 24px}.in{max-width:1080px;margin:0 auto}
-nav{display:flex;background:var(--pri);padding-bottom:env(safe-area-inset-bottom);flex:none}nav button{flex:1;border:0;background:none;color:#b5cfc8;font:inherit;padding:14px 2px;border-top:3px solid transparent;cursor:pointer}nav button.on{color:#fff;font-weight:700;border-color:#f3c04b}nav i{display:inline-block;width:9px;height:9px;border-radius:50%;background:#ff7d66;margin-left:5px}
+nav{display:flex;background:var(--pri);padding-bottom:env(safe-area-inset-bottom);flex:none}nav button{flex:1;min-width:0;white-space:nowrap;border:0;background:none;color:#b5cfc8;font:inherit;padding:14px 2px;border-top:3px solid transparent;cursor:pointer}nav button.on{color:#fff;font-weight:700;border-color:#f3c04b}nav i{display:inline-block;width:9px;height:9px;border-radius:50%;background:#ff7d66;margin-left:5px}
 h1,h2,h3{margin:0;line-height:1.3}h2{font-size:19px;margin:20px 0 9px}h3{font-size:17px}
 button,.b,input,select,textarea{font:inherit;color:inherit}.b{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 15px;border:1px solid #b7c4be;border-radius:9px;background:#fff;text-decoration:none;cursor:pointer;white-space:nowrap}.b.p{background:var(--pri);border-color:var(--pri);color:#fff}.b.on{background:#dcebe6;border-color:var(--pri);font-weight:700}
 input,select{min-height:44px;border:1px solid #b7c4be;border-radius:9px;background:#fff;padding:0 11px;min-width:0}:focus-visible{outline:2px solid #c98a00;outline-offset:2px}
@@ -21,6 +21,8 @@ svg.map{width:100%;display:block;max-height:64vh;background:#e4ebe8;border-radiu
 dl{display:grid;grid-template-columns:72px 1fr;gap:5px 10px;margin:10px 0}dt{color:var(--mut)}dd{margin:0}ul{padding-left:20px;margin:5px 0 10px}li{margin-bottom:5px}a{color:#0d5c8c}
 .tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.tool{position:relative;background:#fff;border:1px solid var(--line);border-radius:12px;min-height:78px;display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;color:var(--ink);font-weight:600;padding:10px}.tool button{position:absolute;top:2px;right:2px;border:0;background:none;width:36px;height:36px;color:#a33}
 .f{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px}.f label{display:block;font-size:14px;color:var(--mut)}.f input,.f select{width:100%;color:var(--ink);font-size:16px}textarea{width:100%;height:90px;border:1px solid #b7c4be;border-radius:9px;padding:9px}.al{background:#fff0dc;border:1px solid #e2b87a;border-radius:11px;padding:10px 14px;margin-bottom:12px}
+.dash{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));gap:12px}.dash .box{margin:0}.hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px}.hd h3{font-size:16px}.lk{border:0;background:none;color:#0d5c8c;padding:8px 0 8px 14px;cursor:pointer}.airt{display:flex;align-items:center;gap:13px;border-radius:12px;padding:11px 15px;border:0;width:100%;text-align:left;cursor:pointer}.airt b{font-size:38px;line-height:1}
+.chips{display:flex;flex-wrap:wrap;gap:7px}.rank{display:flex;gap:13px;align-items:center;padding:11px 2px;border-bottom:1px solid #e8edea}.rank:last-child{border:0}.rank>b{font-size:24px;min-width:72px;font-variant-numeric:tabular-nums}.rank.top>b{color:#0c6b4a}.late{color:#ad2b1c;font-weight:700}.soon{color:#8a5a00;font-weight:700}.ck{width:26px;height:26px;min-height:0;flex:none}.row .g{min-width:0;overflow-wrap:anywhere}.x{border:0;background:none;color:#a33;min-width:40px;min-height:40px;cursor:pointer}
 </style></head><body><main><div class="in" id="v"></div></main><nav id="nav"></nav>
 <script>
 'use strict';
@@ -29,7 +31,7 @@ const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('life_'+k))??d}cat
 const ymd=d=>d.toLocaleDateString('sv-SE'),parse=s=>new Date(s+'T00:00:00'),left=s=>Math.round((parse(s)-parse(ymd(new Date())))/864e5);
 const addM=(s,n)=>{const d=parse(s),t=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);d.setDate(Math.min(t,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));return ymd(d)};
 const http=u=>/^https?:\/\//.test(u)?u:'#';
-let tab=load('tab','air');
+let tab='home';
 
 /* ===== 空汙 ===== */
 const LV=[[12.4,'良好','#8ed69a'],[30.4,'普通','#ffe169'],[50.4,'敏感族群注意','#ffb056'],[125.4,'不健康','#f2736b'],[1e9,'非常不健康','#b98ad0']];
@@ -88,15 +90,11 @@ function map(){
   return`<svg class="map" viewBox="${-m} ${-m} ${W+2*m} ${H+2*m}" role="img" aria-label="${esc(air.county)} PM2.5 著色圖">${[...ts].sort((a,b)=>(a.n===sel)-(b.n===sel)).map(t=>`<path d="${path(t)}" fill-rule="evenodd" fill="${lv(d[t.n]?.v)[2]}" stroke-width="${u/(t.n===sel?130:260)}" class="${t.n===sel?'sel':''}" data-town="${esc(t.n)}"><title>${esc(t.n)} ${d[t.n]?.v??'無資料'}</title></path>`).join('')}
   ${near.map(t=>{const x=X(t.c[0])-bb[0],y=Y(t.c[1])-bb[1],wide=(X(t.bb[2])-X(t.bb[0]))/u,f=u/(air.near?24:34);return wide<.05?'':`<text x="${x}" y="${y}" font-size="${f}" stroke-width="${f/5}" font-weight="700">${wide>.09?`<tspan font-size="${f*.72}" font-weight="400">${esc(t.n.replace(/[區鄉鎮市]$/,''))}</tspan><tspan x="${x}" dy="${f}">`:'<tspan>'}${d[t.n]?.v??'–'}</tspan></text>`}).join('')}</svg>`;
 }
-function alerts(){
-  const o=[],dn=due();if(dn)o.push(dn.t);
-  return o.map(x=>`<div class="al">${esc(x)} <button class="b" data-t="tooth">看牙醫頁</button></div>`).join('');
-}
 const VIEW={
 air(){
   const s=sum[air.county],d=s?.t||{},foc=sel||air.home,x=d[foc],L=lv(x?.v),list=Object.entries(d).sort((a,b)=>b[1].v-a[1].v),old=s&&Date.now()-s.at>72e5;
   const w=wx&&wx.home===air.home&&Date.now()-wx.at<36e5*3?wx:null;
-  $('v').innerHTML=`${alerts()}<div class="hero" style="background:${L[2]}"><div class="n">${x?.v??'–'}</div><div><h1>${esc(foc)}　${L[1]}</h1><div>PM2.5 µg/m³${x?`，${x.n} 個感測器，偏高處 ${x.hi}`:''}</div><div style="font-size:14px">${busy?'更新中…':s?`${new Date(s.at).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})}${old?'（舊資料）':''}`:''} ${esc(err)}</div></div></div>
+  $('v').innerHTML=`<div class="hero" style="background:${L[2]}"><div class="n">${x?.v??'–'}</div><div><h1>${esc(foc)}　${L[1]}</h1><div>PM2.5 µg/m³${x?`，${x.n} 個感測器，偏高處 ${x.hi}`:''}</div><div style="font-size:14px">${busy?'更新中…':s?`${new Date(s.at).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})}${old?'（舊資料）':''}`:''} ${esc(err)}</div></div></div>
   ${w?`<div class="wx"><div><span class="s">氣溫</span><b>${w.t}°</b></div><div class="${w.rain[0]>=50?'hot':''}"><span class="s">12 小時最高降雨</span><b>${w.rain[0]}%</b><span class="s">${w.rain[1]}</span></div><div class="${w.gust[0]>=10?'hot':''}"><span class="s">最大陣風預報</span><b>${w.gust[0].toFixed(0)} m/s</b><span class="s">${w.gust[1]}</span></div></div>`:''}
   <div class="r" style="margin-bottom:10px"><button class="b ${air.near?'on':''}" data-a="near">${esc(air.home)}附近</button><button class="b ${air.near?'':'on'}" data-a="all">全${esc(air.county)}</button><button class="b" data-a="reload" ${busy?'disabled':''}>更新</button></div>
   <div class="air"><div>${map()}<div class="lg">${LV.map((l,i)=>`<span style="background:${l[2]}">${['≤12','13–30','31–50','51–125','>125'][i]}</span>`).join('')}</div><div class="s">點區域看數字。環境部微型感測器近 1 小時中位數，和官方測站、AQI 會有差。</div></div>
@@ -113,7 +111,6 @@ car(){
 },
 tooth(){
   const t=tooth,nx=t.last&&addM(t.last,6),n=nx&&left(nx),ap=t.ap?.d;
-  const cal=(title,d,h)=>{const s=d.replace(/-/g,''),q=new URLSearchParams({action:'TEMPLATE',text:title});if(h){const a=h.replace(':',''),e=new Date(`${d}T${h}:00`);e.setHours(e.getHours()+1);q.set('dates',`${s}T${a}00/${ymd(e).replace(/-/g,'')}T${e.toTimeString().slice(0,5).replace(':','')}00`);q.set('ctz','Asia/Taipei')}else{const e=parse(d);e.setDate(e.getDate()+1);q.set('dates',s+'/'+ymd(e).replace(/-/g,''))}return'https://calendar.google.com/calendar/render?'+q};
   const area=air.county+air.home;
   $('v').innerHTML=`<div class="hero" style="background:${n==null?'#dfe6e3':n<=0?'#ffb056':'#8ed69a'}"><div class="n">${n==null?'–':Math.abs(n)}</div><div><h1>${n==null?'先填上次洗牙日期':n<=0?`天前就能洗牙了`:'天後可以再洗牙'}</h1>${nx?`<div>${nx} 起，健保每半年給付一次</div>`:''}</div></div>
   <div class="box f"><label>上次洗牙<input type="date" id="tl" max="${ymd(new Date())}" value="${esc(t.last||'')}"></label>${nx&&n>0?`<a class="b" style="align-self:end" target="_blank" rel="noopener" href="${esc(cal('該洗牙了',nx))}">放進 Google 日曆</a>`:''}</div>
@@ -123,7 +120,7 @@ tooth(){
 },
 tool(){
   const ed=VIEW.ed;
-  $('v').innerHTML=`<div class="r" style="margin-bottom:12px"><h2 class="g" style="margin:0">常用</h2><button class="b" data-a="edit">${ed?'完成':'編輯'}</button></div><div class="tools">${links.map((l,i)=>`<a class="tool" ${ed?'':`target="_blank" rel="noopener" href="${esc(http(l[1]))}"`}>${esc(l[0])}${ed?`<button data-lx="${i}" aria-label="刪除 ${esc(l[0])}">✕</button>`:''}</a>`).join('')}</div>
+  $('v').innerHTML=`<div class="r" style="margin-bottom:12px"><button class="b" data-t="home">回首頁</button><h2 class="g" style="margin:0">常用</h2><button class="b" data-a="edit">${ed?'完成':'編輯'}</button></div><div class="tools">${links.map((l,i)=>`<a class="tool" ${ed?'':`target="_blank" rel="noopener" href="${esc(http(l[1]))}"`}>${esc(l[0])}${ed?`<button data-lx="${i}" aria-label="刪除 ${esc(l[0])}">✕</button>`:''}</a>`).join('')}</div>
   ${ed?`<div class="box f" style="margin-top:12px"><label>名稱<input id="kn"></label><label>網址<input id="ku" inputmode="url" placeholder="https://"></label><button class="b p" style="align-self:end" data-a="addl">新增</button></div>`:''}
   <h2>備份、換裝置</h2><div class="box"><div class="s" style="margin-bottom:9px">資料只存在這台。複製後貼到另一台，按還原會蓋掉那台的資料。</div><div class="r" style="margin-bottom:9px"><button class="b" data-a="exp">複製備份</button><button class="b" data-a="imp">用下面內容還原</button><span id="bm" class="s"></span></div><textarea id="bk" aria-label="備份內容"></textarea></div>`;
 }};
@@ -149,6 +146,89 @@ async function gallery(q,el){
     el.innerHTML=l.length?l.map(x=>{const i=x.imageinfo[0],m=i.extmetadata||{};return`<figure><a href="${esc(http(i.descriptionurl))}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(http(i.thumburl))}" alt="${esc(x.title.replace(/^File:|\.\w+$/g,''))}"></a><figcaption>${esc(x.title.replace(/^File:|\.\w+$/g,''))}｜${esc(txt(m.Artist?.value).slice(0,30))} ${esc(m.LicenseShortName?.value)}</figcaption></figure>`}).join(''):'<span class="s">沒有免費圖庫照片，按「看更多照片」</span>';
   }catch{delete galC[q];el.dataset.q='';el.innerHTML='<span class="s">照片載入失敗</span>'}
 }
+const cal=(title,d,h)=>{const s=d.replace(/-/g,''),q=new URLSearchParams({action:'TEMPLATE',text:title});if(h){const a=h.replace(':',''),e=new Date(`${d}T${h}:00`);e.setHours(e.getHours()+1);q.set('dates',`${s}T${a}00/${ymd(e).replace(/-/g,'')}T${e.toTimeString().slice(0,5).replace(':','')}00`);q.set('ctz','Asia/Taipei')}else{const e=parse(d);e.setDate(e.getDate()+1);q.set('dates',s+'/'+ymd(e).replace(/-/g,''))}return'https://calendar.google.com/calendar/render?'+q};
+/* ===== 待辦 ===== */
+let todo=load('todo',[]);
+const when=d=>{if(!d)return'';const n=left(d);return`<span class="${n<0?'late':n<=3?'soon':'s'}">${n<0?`過期 ${-n} 天`:n===0?'今天':n===1?'明天':`${d.slice(5).replace('-','/')}（${n} 天）`}</span>`};
+const sorted=()=>todo.map((t,i)=>({...t,i})).sort((a,b)=>(a.d||'9').localeCompare(b.d||'9'));
+const todoRow=t=>`<div class="row"><input class="ck" type="checkbox" data-done="${t.i}" aria-label="完成 ${esc(t.n)}"><span class="g">${esc(t.n)}${t.r?`<span class="s">　每${t.r===1?'月':t.r===12?'年':t.r+' 個月'}</span>`:''}</span>${when(t.d)}`;
+function doneTodo(i){const t=todo[i];if(!t)return;if(t.r&&t.d){const o=t.o||+t.d.slice(8);let d=t.d;do{d=addM(d.slice(0,8)+'01',t.r);const[y,m]=d.split('-').map(Number);d=d.slice(0,8)+String(Math.min(o,new Date(y,m,0).getDate())).padStart(2,'0')}while(left(d)<0);t.d=d;t.o=o}else todo.splice(i,1);save('todo',todo);draw()}
+const nextY=(m,d)=>{const y=new Date().getFullYear(),a=`${y}-${m}-${d}`;return left(a)>=0?a:`${y+1}-${m}-${d}`};
+const PRE=[['牌照稅',()=>nextY('04','30'),12],['綜所稅',()=>nextY('05','31'),12],['公路養管費（燃料費）',()=>nextY('07','31'),12],['繳卡費',()=>'',1],['汽車保險到期',()=>'',12],['機車保險到期',()=>'',12],['驗車',()=>'',12]];
+/* ===== 刷卡（權益查於 2026-12-08） ===== */
+const CARD={uni:['中信 uniopen','2026-12-31'],cube:['國泰 CUBE','2026-12-31'],ri:['台新 Richart','2027-12-31'],cos:['富邦 Costco','2027-12-31']};
+const CB='設自動扣繳或用 App 繳卡費才有 3%，否則 2%',RI='設台新帳戶扣繳才有，否則 1.3%';
+const SC=[
+['7-11',[['uni',7,'綁 icash Pay，單筆滿 199：3%＋4%','4% 每月上限 150 點；沒用 icash Pay 是 3%'],['ri',3.8,'切「Pay著刷」，用台新 Pay',RI],['cube',2,'切「集精選」','']]],
+['全家',[['ri',3.8,'切「Pay著刷」，用台新 Pay',RI],['cube',2,'切「集精選」','']]],
+['全聯',[['cube',2,'切「全支付」，用全支付綁卡掃碼','']]],
+['萬家福／家樂福',[['uni',7,'綁 icash Pay，單筆滿 199','4% 每月上限 150 點；沒用是 3%'],['ri',3.3,'切「天天刷」',RI],['cube',2,'切「集精選」','']]],
+['Costco 店內',[['cos',2,'直接刷','店內只收這張']]],
+['Costco 線上',[['cos',3,'直接刷','']]],
+['Costco 加油',[['cos',3,'直接刷','加碼 1% 每期上限 200']]],
+['中油、充電',[['ri',3.3,'切「天天刷」','限中油直營、全國；'+RI],['uni',1,'直接刷',''],['cos',1,'直接刷','']]],
+['台塑加油',[['cube',2,'切「台塑家」',''],['uni',1,'直接刷',''],['cos',1,'直接刷','']]],
+['餐廳、外送',[['ri',3.3,'切「好饗刷」',RI],['cube',3,'切「樂饗購」',CB],['uni',1,'直接刷','']]],
+['網購',[['ri',3.3,'切「數趣刷」','限指定平台；'+RI],['cube',3,'切「玩數位」','限指定平台；'+CB],['uni',1,'直接刷','']]],
+['藥妝',[['ri',3.3,'切「天天刷」',RI],['cube',3,'切「樂饗購」',CB],['uni',3,'康是美才有 3%','其他藥妝 1%']]],
+['百貨',[['ri',3.3,'切「大筆刷」',RI],['cube',3,'切「樂饗購」',CB],['uni',1,'直接刷','']]],
+['高鐵、計程車',[['ri',3.3,'切「天天刷」',RI],['uni',1,'直接刷','']]],
+['LINE Pay',[['ri',3.8,'切「Pay著刷」，先領券','2.3%＋領券 1.5%，券每月上限 500 點、到 12/31；'+RI]]],
+['國外實體店',[['uni',11,'直接刷','8% 加碼每月上限 500 點，刷 6,250 就滿，之後 3%；歐盟英國除外'],['cos',5,'每月先登錄','加碼每月上限 600'],['ri',3.3,'切「玩旅刷」',RI],['cube',3,'切「趣旅行」',CB]]],
+['保費',[['ri',1.3,'免切換',''],['cos',.5,'直接刷','或選 12 期 0 利率']]],
+['其他一般店',[['uni',1,'直接刷','無上限'],['cos',1,'直接刷','無上限'],['ri',[0,6].includes(new Date().getDay())?2:.3,'假日先切「假日刷」2%','平日 0.3%']]]];
+const cards={own:['uni','cube','ri','cos'],cus:[],...load('cards',{})};let scene=load('scene','7-11');
+function rank(){
+  const r=(SC.find(x=>x[0]===scene)||SC[0])[1].filter(x=>cards.own.includes(x[0])).map(x=>({n:CARD[x[0]][0],p:x[1],h:x[2],w:x[3],e:left(CARD[x[0]][1])<0}));
+  cards.cus.forEach(c=>{if(+c.p>0&&(c.s?c.s===scene:!/^Costco 店內/.test(scene)))r.push({n:c.n,p:+c.p,h:c.s?'':'一般回饋',w:'',e:false})});
+  return r.sort((a,b)=>a.e-b.e||b.p-a.p);
+}
+/* ===== 保養：里程讀同網域「車輛日誌」 ===== */
+const MT=[['機油',6,5000],['空氣濾芯',12,20000],['冷氣濾網',12,15000],['煞車油',24,40000],['變速箱油',24,40000],['水箱水',24,40000],['電瓶',36,0],['輪胎',60,50000]];
+let mt=load('mt',{});
+function logCars(){
+  const o={};try{const j=JSON.parse(localStorage.getItem('multi_car_mgmt_data_v5'));for(const id in j?.cars||{}){const c=j.cars[id],n=String(c.name||id);let km=0,sv='',svKm=0;
+    for(const d of Object.keys(c.records||{}).sort()){const r=c.records[d],k=+r.odometer||0;km=Math.max(km,k);if(r.type==='service'&&/機油|定保|定期保養/.test(r.note||'')){sv=d;svKm=k}}o[n]={km,sv,svKm}}}catch{}return o;
+}
+function mtCars(){const l=logCars();return[...new Set([...Object.keys(l),...Object.keys(mt)])].map(n=>({n,log:l[n],km:Math.max(l[n]?.km||0,mt[n]?.km||0),it:mt[n]?.it||{}}))}
+function mtOf(c){return MT.map(([n,mo,km])=>{let x=c.it[n];if(n==='機油'&&c.log?.sv&&(!x||c.log.sv>x.d))x={...x,d:c.log.sv,k:c.log.svKm};
+  mo=x?.mo??mo;km=x?.km??km;if(!x?.d)return{c:c.n,n,mo,km,lv:-1};
+  const dl=left(addM(x.d,mo)),kl=km&&x.k&&c.km?x.k+km-c.km:null;return{c:c.n,n,mo,km,d:x.d,k:x.k,dl,kl,lv:dl<0||(kl!=null&&kl<0)?2:dl<=30||(kl!=null&&kl<500)?1:0}})}
+const mtAll=()=>mtCars().flatMap(mtOf).filter(x=>x.lv>0).sort((a,b)=>b.lv-a.lv);
+const mtTxt=x=>x.lv<0?'沒紀錄':x.dl<0?`超過 ${-x.dl} 天`:x.kl!=null&&x.kl<0?`超過 ${-x.kl} km`:`剩 ${x.dl} 天${x.kl!=null?`、${x.kl.toLocaleString()} km`:''}`;
+let mtc=load('mtc','');
+Object.assign(VIEW,{
+home(){
+  const d=sum[air.county]?.t||{},x=d[air.home],L=lv(x?.v),w=wx&&wx.home===air.home&&Date.now()-wx.at<36e5*3?wx:null,td=sorted().slice(0,4),dn=due(),nx=tooth.last&&addM(tooth.last,6),m=mtAll().slice(0,3),top=rank()[0],h=new Date();
+  const tile=(t,k,b)=>`<div class="box"><div class="hd"><h3>${t}</h3><button class="lk" data-t="${k}">全部</button></div>${b}</div>`;
+  $('v').innerHTML=`<div class="hd"><h1 style="font-size:22px">${h.getMonth()+1}月${h.getDate()}日 週${'日一二三四五六'[h.getDay()]}</h1></div>
+  <div class="dash"><div class="box"><button class="airt" data-t="air" style="background:${L[2]}"><b>${x?.v??'–'}</b><span><b style="font-size:18px">${esc(air.home)} 空氣${L[1]}</b><br><span style="font-size:14px">PM2.5，點開看著色圖${busy?'，更新中':''}</span></span></button>${w?`<div class="r" style="margin-top:10px;gap:16px"><span>${w.t}°</span><span class="${w.rain[0]>=50?'soon':''}">雨 ${w.rain[0]}%（${w.rain[1]}）</span><span class="${w.gust[0]>=10?'soon':''}">陣風 ${w.gust[0].toFixed(0)} m/s（${w.gust[1]}）</span></div>`:''}</div>
+  ${tile('待辦','todo',`${td.length?td.map(t=>todoRow(t)+'</div>').join(''):'<div class="s">沒有待辦</div>'}<div class="r" style="margin-top:9px"><input class="g" id="qt" placeholder="記一件事" enterkeyhint="done"><button class="b p" data-a="qadd">加</button></div>`)}
+  ${tile('刷哪張','card',`<div class="chips">${['7-11','全聯','中油、充電','餐廳、外送','網購','Costco 店內'].map(q=>`<button class="b ${q===scene?'on':''}" data-sc="${q}">${q}</button>`).join('')}</div>${top?`<div class="rank top"><b>${top.p}%</b><span><b>${esc(top.n)}</b><br><span class="s">${esc(top.h)}${top.e?'（權益已過期）':''}</span></span></div>`:'<div class="s" style="margin-top:9px">這個場景你勾的卡都沒有回饋</div>'}`)}
+  ${tile('車輛保養','mt',m.length?m.map(x=>`<div class="row"><span>${esc(x.c)} ${x.n}</span><span class="${x.lv===2?'late':'soon'}">${mtTxt(x)}</span></div>`).join(''):`<div class="s">${mtCars().length?'目前沒有快到期的':'還沒設定車子'}</div>`)}
+  ${tile('牙醫','tooth',`<div class="${dn?'soon':'s'}">${dn?esc(dn.t):tooth.ap?.d&&left(tooth.ap.d)>=0?`預約 ${esc(tooth.ap.d)} ${esc(tooth.ap.h)}`:nx?`${left(nx)} 天後可以洗牙（${nx}）`:'填上次洗牙日期，會幫你倒數'}</div>`)}
+  ${tile('看車','car',`<div class="chips">${CARS.map((c,i)=>`<button class="b" data-cari="${i}">${esc(c.n.replace(/Nissan |Toyota | e-POWER/g,''))}</button>`).join('')}<a class="b" target="_blank" rel="noopener" href="https://auto.8891.com.tw/#car">找中古、避雷</a></div>`)}
+  <div class="box"><div class="hd"><h3>常用工具</h3><button class="lk" data-t="tool">編輯、備份</button></div><div class="chips">${links.map(l=>`<a class="b" target="_blank" rel="noopener" href="${esc(http(l[1]))}">${esc(l[0])}</a>`).join('')}</div></div></div>`;
+},
+todo(){
+  const l=sorted();
+  $('v').innerHTML=`<div class="box"><div class="f"><label>要做什麼<input id="tn"></label><label>哪天（可不填）<input type="date" id="td"></label><label>重複<select id="tr"><option value="0">不重複</option><option value="1">每月</option><option value="2">每 2 個月</option><option value="6">每半年</option><option value="12">每年</option></select></label><button class="b p" style="align-self:end" data-a="tadd">新增</button></div><div class="s" style="margin:11px 0 6px">常用（點了帶入，日期自己確認）</div><div class="chips">${PRE.map((x,i)=>`<button class="b" data-pre="${i}">${x[0]}</button>`).join('')}</div></div>
+  <div class="box">${l.length?l.map(t=>todoRow(t)+(t.d?`<a class="b" target="_blank" rel="noopener" href="${esc(cal(t.n,t.d))}">日曆</a>`:'')+`<button class="x" data-tx="${t.i}" aria-label="刪除 ${esc(t.n)}">✕</button></div>`).join(''):'<span class="s">沒有待辦</span>'}</div><div class="s">打勾＝完成，有重複的會自動排下一次。App 沒開不會跳通知，要手機響請按「日曆」。</div>`;
+},
+card(){
+  const r=rank(),ex=cards.own.filter(k=>CARD[k]&&left(CARD[k][1])<0);
+  $('v').innerHTML=`${ex.length?`<div class="al">${ex.map(k=>CARD[k][0]).join('、')} 的權益期限已過，回饋可能變了。</div>`:''}<h2 style="margin-top:0">在哪裡消費？</h2><div class="chips">${SC.map(x=>`<button class="b ${x[0]===scene?'on':''}" data-sc="${esc(x[0])}">${esc(x[0])}</button>`).join('')}</div>
+  <h2>${esc(scene)}</h2><div class="box">${r.length?r.map((x,i)=>`<div class="rank ${i?'':'top'}"><b>${x.p}%</b><span><b>${esc(x.n)}</b>　${esc(x.h)}${x.w?`<br><span class="s">${esc(x.w)}</span>`:''}${x.e?'<br><span class="late">權益已過期</span>':''}</span></div>`).join(''):'你勾的卡在這裡都沒有整理到回饋。'}</div>
+  <h2>我有的卡</h2><div class="box"><div class="chips">${Object.entries(CARD).map(([k,v])=>`<button class="b ${cards.own.includes(k)?'on':''}" data-own="${k}">${cards.own.includes(k)?'✓ ':''}${v[0]}</button>`).join('')}</div>${cards.cus.map((c,i)=>`<div class="row"><span class="g">${esc(c.n)}　${esc(c.p)}%　<span class="s">${esc(c.s||'所有場景')}</span></span><button class="x" data-cx="${i}" aria-label="刪除">✕</button></div>`).join('')}
+  <div class="f" style="margin-top:12px"><label>其他卡（例 元大）<input id="xn"></label><label>回饋 %<input id="xp" type="number" step="0.1" inputmode="decimal"></label><label>場景<select id="xs"><option value="">所有場景</option>${SC.map(x=>`<option>${esc(x[0])}</option>`).join('')}</select></label><button class="b p" style="align-self:end" data-a="xadd">加卡</button></div></div><div class="s">整理於 2026-12-08，中信和 CUBE 權益到 12/31。條款很細，大筆消費前到銀行 App 再確認。</div>`;
+},
+mt(){
+  const cs=mtCars();if(!cs.some(c=>c.n===mtc))mtc=cs[0]?.n||'';const c=cs.find(c=>c.n===mtc);
+  $('v').innerHTML=`<div class="chips" style="margin-bottom:12px">${cs.map(x=>`<button class="b ${x.n===mtc?'on':''}" data-mc="${esc(x.n)}">${esc(x.n)}</button>`).join('')}</div>
+  ${c?`<div class="box f"><label>目前里程 km<input id="mk" type="number" inputmode="numeric" value="${c.km||''}"></label><button class="b p" style="align-self:end" data-a="mk">更新里程</button><a class="b" style="align-self:end" target="_blank" rel="noopener" href="https://xiaozyu.github.io/car-log/">車輛日誌（記加油花費）</a></div>
+  <div class="box">${mtOf(c).map(x=>`<details><summary class="row" style="cursor:pointer"><span><b>${x.n}</b>　<span class="s">每 ${x.mo} 個月${x.km?`／${x.km.toLocaleString()} km`:''}</span></span><span class="${x.lv===2?'late':x.lv===1?'soon':'s'}">${mtTxt(x)}</span></summary><div class="f" style="padding:9px 0 14px" data-item="${x.n}"><label>上次日期<input type="date" data-m="d" value="${esc(x.d||ymd(new Date()))}"></label><label>上次里程<input type="number" inputmode="numeric" data-m="k" value="${x.k||c.km||''}"></label><label>幾個月換<input type="number" data-m="mo" value="${x.mo}"></label><label>幾公里換（0＝不看）<input type="number" data-m="km" value="${x.km}"></label><button class="b p" style="align-self:end" data-a="ms">儲存</button></div></details>`).join('')}</div>`:''}
+  <div class="box f"><label>新增車子<input id="mn" placeholder="例 小霸王、機車"></label><button class="b" style="align-self:end" data-a="madd">新增</button></div><div class="s">週期是通用值，以車主手冊為準。車子和里程會自動讀「車輛日誌」（限同一個瀏覽器），備註有「機油」「定保」的保養紀錄會自動當成上次換機油。</div>`;
+}});
 /* ===== 牙醫、工具 ===== */
 const tooth={last:'',ap:null,log:[],...load('tooth',{})};
 let links=load('links',[['巨擎導航','https://xiaozyu.github.io/GQMap/'],['選車（8891）','https://auto.8891.com.tw/#car'],['車輛日誌','https://xiaozyu.github.io/car-log/'],['薪資','https://xiaozyu.github.io/salary-note/'],['空品監測網','https://airtw.moenv.gov.tw/'],['Claude','https://claude.ai/']]);
@@ -156,16 +236,29 @@ function due(){
   if(tooth.ap?.d){const n=left(tooth.ap.d);if(n>=0&&n<=3)return{t:`牙醫預約：${n===0?'今天':n===1?'明天':n+' 天後'} ${tooth.ap.h||''} ${tooth.ap.n||''}`}; if(n>=0)return null}
   if(tooth.last&&left(addM(tooth.last,6))<=0)return{t:'距離上次洗牙滿半年，可以約了'};return null;
 }
-function nav(){$('nav').innerHTML=[['air','空汙'],['car','看車'],['tooth','牙醫'],['tool','工具']].map(([k,t])=>`<button data-t="${k}" class="${k===tab?'on':''}">${t}${k==='tooth'&&due()?'<i></i>':''}</button>`).join('')}
-function draw(only){if(only&&only!==tab)return;nav();VIEW[tab]()}
+function nav(){$('nav').innerHTML=[['home','首頁'],['air','空汙'],['todo','待辦'],['card','刷卡'],['mt','保養'],['car','看車'],['tooth','牙醫']].map(([k,t])=>`<button data-t="${k}" class="${k===tab?'on':''}">${t}${(k==='tooth'&&due())||(k==='todo'&&todo.some(t=>t.d&&left(t.d)<=0))||(k==='mt'&&mtAll().some(m=>m.lv===2))?'<i></i>':''}</button>`).join('')}
+function draw(only){if(only&&only!==tab&&!(only==='air'&&tab==='home'))return;if(only&&tab==='home'&&document.activeElement?.matches('input,select'))return;nav();VIEW[tab]()}
 const keepT=()=>{save('tooth',tooth);draw()};
 document.addEventListener('click',async e=>{
   const p=e.target.closest('[data-town]');if(p){sel=sel===p.dataset.town?'':p.dataset.town;return draw('air')}
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if(d.t){tab=d.t;save('tab',tab);draw();document.querySelector('main').scrollTop=0;if(tab==='air')fresh();return}
+  if(d.t){tab=d.t;draw();document.querySelector('main').scrollTop=0;if(tab==='air'||tab==='home')fresh();return}
+  if(d.sc){scene=d.sc;save('scene',scene);return draw()}
+  if(d.own){cards.own=cards.own.includes(d.own)?cards.own.filter(x=>x!==d.own):[...cards.own,d.own];save('cards',cards);return draw()}
+  if(d.cx!=null){cards.cus.splice(+d.cx,1);save('cards',cards);return draw()}
+  if(d.tx!=null){todo.splice(+d.tx,1);save('todo',todo);return draw()}
+  if(d.pre!=null){const x=PRE[+d.pre];$('tn').value=x[0];$('td').value=x[1]();$('tr').value=x[2];return $('td').focus()}
+  if(d.mc){mtc=d.mc;save('mtc',mtc);return draw()}
+  if(d.cari!=null){tab='car';draw();const el=document.querySelectorAll('.car')[+d.cari];el.open=true;el.scrollIntoView();return}
   if(d.ld!=null){tooth.log.splice(+d.ld,1);return keepT()}
   if(d.lx!=null){e.preventDefault();links.splice(+d.lx,1);save('links',links);return draw()}
   switch(d.a){
+    case'qadd':{const n=$('qt').value.trim();if(!n)return;todo.push({n,d:'',r:0});save('todo',todo);document.activeElement.blur();return draw()}
+    case'tadd':{const n=$('tn').value.trim(),dd=$('td').value,r=+$('tr').value;if(!n)return $('tn').focus();if(r&&!dd)return $('td').focus();todo.push({n,d:dd,r,o:dd?+dd.slice(8):0});save('todo',todo);return draw()}
+    case'xadd':{const n=$('xn').value.trim(),q=+$('xp').value;if(!n||!(q>0))return $('xn').focus();cards.cus.push({n,p:q,s:$('xs').value});save('cards',cards);return draw()}
+    case'madd':{const n=$('mn').value.trim();if(!n)return;mt[n]||={km:0,it:{}};mtc=n;save('mt',mt);return draw()}
+    case'mk':(mt[mtc]||={km:0,it:{}}).km=+$('mk').value||0;save('mt',mt);return draw();
+    case'ms':{const f=b.closest('[data-item]'),g=k=>f.querySelector(`[data-m=${k}]`).value;if(!g('d'))return;const o=mt[mtc]||={km:0,it:{}};o.it[f.dataset.item]={d:g('d'),k:+g('k')||0,mo:+g('mo')||12,km:+g('km')||0};o.km=Math.max(o.km||0,+g('k')||0);save('mt',mt);return draw()}
     case'near':case'all':air.near=d.a==='near';save('air',air);return draw('air');
     case'reload':return getAir();
     case'carq':save('carq',$('cq').value.trim());return draw('car');
@@ -174,19 +267,20 @@ document.addEventListener('click',async e=>{
     case'log':{const v={d:$('ld').value,n:$('ln').value.trim(),c:$('lc').value};if(!v.d||!v.n)return $('ln').focus();tooth.log.unshift(v);tooth.log.sort((a,b)=>b.d.localeCompare(a.d));if(/洗牙/.test(v.n)&&v.d>(tooth.last||''))tooth.last=v.d;return keepT()}
     case'edit':VIEW.ed=!VIEW.ed;return draw();
     case'addl':{const n=$('kn').value.trim();let u=$('ku').value.trim();if(u&&!/^https?:/.test(u))u='https://'+u;if(!n||!u)return;links.push([n,u]);save('links',links);return draw()}
-    case'exp':{const t=JSON.stringify({app:'life',air,tooth,links});$('bk').value=t;try{await navigator.clipboard.writeText(t);$('bm').textContent='已複製'}catch{$('bm').textContent='請手動全選複製'}return}
-    case'imp':try{const j=JSON.parse($('bk').value);if(j.app!=='life'||!Array.isArray(j.links)||!Array.isArray(j.tooth?.log))throw 0;links=j.links.filter(l=>Array.isArray(l)).map(l=>[String(l[0]),String(l[1])]);const D=/^\d{4}-\d\d-\d\d$/;Object.assign(tooth,{last:D.test(j.tooth.last)?j.tooth.last:'',ap:D.test(j.tooth.ap?.d)?j.tooth.ap:null,log:j.tooth.log.filter(l=>D.test(l?.d))});if(j.air?.county&&j.air?.home)Object.assign(air,{county:String(j.air.county),home:String(j.air.home),near:!!j.air.near});save('links',links);save('tooth',tooth);save('air',air);draw();$('bm').textContent='已還原'}catch{$('bm').textContent='內容不對'}
+    case'exp':{const t=JSON.stringify({app:'life',air,tooth,links,todo,cards,mt});$('bk').value=t;try{await navigator.clipboard.writeText(t);$('bm').textContent='已複製'}catch{$('bm').textContent='請手動全選複製'}return}
+    case'imp':try{const j=JSON.parse($('bk').value);if(j.app!=='life'||!Array.isArray(j.links)||!Array.isArray(j.tooth?.log))throw 0;links=j.links.filter(l=>Array.isArray(l)).map(l=>[String(l[0]),String(l[1])]);const D=/^\d{4}-\d\d-\d\d$/;Object.assign(tooth,{last:D.test(j.tooth.last)?j.tooth.last:'',ap:D.test(j.tooth.ap?.d)?j.tooth.ap:null,log:j.tooth.log.filter(l=>D.test(l?.d))});if(j.air?.county&&j.air?.home)Object.assign(air,{county:String(j.air.county),home:String(j.air.home),near:!!j.air.near});if(Array.isArray(j.todo)){todo=j.todo.filter(t=>t&&t.n).map(t=>({n:String(t.n),d:D.test(t.d)?t.d:'',r:+t.r||0,o:+t.o||0}));save('todo',todo)}if(Array.isArray(j.cards?.own)&&Array.isArray(j.cards.cus)){cards.own=j.cards.own.filter(k=>CARD[k]);cards.cus=j.cards.cus.filter(c=>c&&c.n&&+c.p>0).map(c=>({n:String(c.n),p:+c.p,s:String(c.s||'')}));save('cards',cards)}if(j.mt&&typeof j.mt==='object'){mt={};for(const n in j.mt){const o=mt[n]={km:+j.mt[n]?.km||0,it:{}};for(const[k]of MT){const x=j.mt[n]?.it?.[k];if(x&&D.test(x.d))o.it[k]={d:x.d,k:+x.k||0,mo:+x.mo||12,km:+x.km||0}}}save('mt',mt)}save('links',links);save('tooth',tooth);save('air',air);draw();$('bm').textContent='已還原'}catch{$('bm').textContent='內容不對'}
   }
 });
 document.addEventListener('change',e=>{
+  if(e.target.dataset?.done!=null)return doneTodo(+e.target.dataset.done);
   if(e.target.id==='tl'){tooth.last=e.target.value;keepT()}
   if(e.target.id==='cty'){air.county=e.target.value;air.home=towns()[0]?.n||'';air.near=false;sel='';save('air',air);getAir()}
   if(e.target.id==='twn'){air.home=e.target.value;sel='';save('air',air);draw('air');getWx()}
 });
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.target.id==='cq')document.querySelector('[data-a=carq]').click()});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.target.id==='cq')document.querySelector('[data-a=carq]').click();if(e.key==='Enter'&&!e.isComposing&&e.target.id==='qt')document.querySelector('[data-a=qadd]').click()});
 document.addEventListener('toggle',e=>{const t=e.target;if(t.matches?.('.car')&&t.open)gallery(CARS[+t.dataset.i].q,t.querySelector('.gal'))},true);
 const fresh=()=>{if(!topo||!(Date.now()-(sum[air.county]?.at||0)<15*6e4))getAir()};
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tab==='air')fresh()});
-draw();if(tab==='air')fresh();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(tab==='air'||tab==='home'))fresh()});
+draw();fresh();
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>

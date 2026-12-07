@@ -1,5 +1,5 @@
 // 網頁：先連網，斷線才用快取（改版馬上生效）；地圖檔：先用快取
-const C = 'life-v1', SHELL = ['./', './manifest.json', './icon-192.png'];
+const C = 'life-v2', SHELL = ['./', './manifest.json', './icon-192.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(SHELL))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('life-') && k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
