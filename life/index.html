@@ -165,7 +165,7 @@ function doneTodo(i){const t=todo[i];if(!t)return;if(t.r&&t.d){const o=t.o||+t.d
 const nextY=(m,d)=>{const y=new Date().getFullYear(),a=`${y}-${m}-${d}`;return left(a)>=0?a:`${y+1}-${m}-${d}`};
 const PRE=[['牌照稅',()=>nextY('04','30'),12],['綜所稅',()=>nextY('05','31'),12],['公路養管費（燃料費）',()=>nextY('07','31'),12],['繳卡費',()=>'',1],['汽車保險到期',()=>'',12],['機車保險到期',()=>'',12],['驗車',()=>'',12]];
 /* ===== 刷卡（權益查於 2026-12-08） ===== */
-const CARD={uni:['中信 uniopen','2026-12-31'],cube:['國泰 CUBE','2026-12-31'],ri:['台新 Richart','2027-12-31'],cos:['富邦 Costco','2027-12-31']};
+const CARD={uni:['中信 uniopen','2026-12-31'],cube:['國泰 CUBE','2026-12-31'],ri:['台新 Richart','2027-12-31'],cos:['富邦 Costco','2027-12-31'],yt:['元大鑽金智富','2026-12-31']};
 const CB='設自動扣繳或用 App 繳卡費才有 3%，否則 2%',RI='設台新帳戶扣繳才有，否則 1.3%';
 const SC=[
 ['7-11',[['uni',7,'綁 icash Pay，單筆滿 199：3%＋4%','4% 每月上限 150 點；沒用 icash Pay 是 3%'],['ri',3.8,'切「Pay著刷」，用台新 Pay',RI],['cube',2,'切「集精選」','']]],
@@ -186,9 +186,14 @@ const SC=[
 ['國外實體店',[['uni',11,'直接刷','8% 加碼每月上限 500 點，刷 6,250 就滿，之後 3%；歐盟英國除外'],['cos',5,'每月先登錄','加碼每月上限 600'],['ri',3.3,'切「玩旅刷」',RI],['cube',3,'切「趣旅行」',CB]]],
 ['保費',[['ri',1.3,'免切換',''],['cos',.5,'直接刷','或選 12 期 0 利率']]],
 ['其他一般店',[['uni',1,'直接刷','無上限'],['cos',1,'直接刷','無上限'],['ri',[0,6].includes(new Date().getDay())?2:.3,'假日先切「假日刷」2%','平日 0.3%']]]];
-const cards={own:['uni','cube','ri','cos'],cus:[],...load('cards',{})};let scene=load('scene','7-11');
+const YL=[['菁英',0],['鈦金',3],['翡翠',5],['鑽石',10]];
+for(const n of['萬家福／家樂福','中油、充電','台塑加油','餐廳、外送','網購','藥妝','百貨','高鐵、計程車','其他一般店'])SC.find(x=>x[0]===n)[1].push(['yt',1.2,'直接刷','無上限']);
+SC.find(x=>x[0]==='國外實體店')[1].push(['yt',2.2,'直接刷','無上限']);
+const cards={own:['uni','cube','ri','cos','yt'],cus:[],yl:0,yt:1,...load('cards',{yt:1})};
+if(load('cards',null)&&!load('cards',{}).yt){cards.own.push('yt');cards.yt=1;save('cards',cards)} // 舊資料補上元大
+let scene=load('scene','7-11');
 function rank(){
-  const r=(SC.find(x=>x[0]===scene)||SC[0])[1].filter(x=>cards.own.includes(x[0])).map(x=>({n:CARD[x[0]][0],p:x[1],h:x[2],w:x[3],e:left(CARD[x[0]][1])<0}));
+  const r=(SC.find(x=>x[0]===scene)||SC[0])[1].filter(x=>cards.own.includes(x[0])).map(x=>x[0]==='yt'&&scene==='餐廳、外送'?['yt',+(1.2+(YL[cards.yl]||YL[0])[1]).toFixed(1),'直接刷',(YL[cards.yl]||YL[0])[1]?`${YL[cards.yl][0]}會員加碼 ${YL[cards.yl][1]}%，每年上限 ${['','3,000','8,000','30,000'][cards.yl]} 元`:'菁英會員沒有加碼，鈦金以上才有']:x).map(x=>({n:CARD[x[0]][0],p:x[1],h:x[2],w:x[3],e:left(CARD[x[0]][1])<0}));
   cards.cus.forEach(c=>{if(+c.p>0&&(c.s?c.s===scene:!/^Costco 店內/.test(scene)))r.push({n:c.n,p:+c.p,h:c.s?'':'一般回饋',w:'',e:false})});
   return r.sort((a,b)=>a.e-b.e||b.p-a.p);
 }
@@ -228,8 +233,8 @@ card(){
   const r=rank(),ex=cards.own.filter(k=>CARD[k]&&left(CARD[k][1])<0);
   $('v').innerHTML=`${ex.length?`<div class="al">${ex.map(k=>CARD[k][0]).join('、')} 的權益期限已過，回饋可能變了。</div>`:''}<h2 style="margin-top:0">在哪裡消費？</h2><div class="chips">${SC.map(x=>`<button class="b ${x[0]===scene?'on':''}" data-sc="${esc(x[0])}">${esc(x[0])}</button>`).join('')}</div>
   <h2>${esc(scene)}</h2><div class="box">${r.length?r.map((x,i)=>`<div class="rank ${i?'':'top'}"><b>${x.p}%</b><span><b>${esc(x.n)}</b>　${esc(x.h)}${x.w?`<br><span class="s">${esc(x.w)}</span>`:''}${x.e?'<br><span class="late">權益已過期</span>':''}</span></div>`).join(''):'你勾的卡在這裡都沒有整理到回饋。'}</div>
-  <h2>我有的卡</h2><div class="box"><div class="chips">${Object.entries(CARD).map(([k,v])=>`<button class="b ${cards.own.includes(k)?'on':''}" data-own="${k}">${cards.own.includes(k)?'✓ ':''}${v[0]}</button>`).join('')}</div>${cards.cus.map((c,i)=>`<div class="row"><span class="g">${esc(c.n)}　${esc(c.p)}%　<span class="s">${esc(c.s||'所有場景')}</span></span><button class="x" data-cx="${i}" aria-label="刪除">✕</button></div>`).join('')}
-  <div class="f" style="margin-top:12px"><label>其他卡（例 元大）<input id="xn"></label><label>回饋 %<input id="xp" type="number" step="0.1" inputmode="decimal"></label><label>場景<select id="xs"><option value="">所有場景</option>${SC.map(x=>`<option>${esc(x[0])}</option>`).join('')}</select></label><button class="b p" style="align-self:end" data-a="xadd">加卡</button></div></div><div class="s">整理於 2026-12-08，中信和 CUBE 權益到 12/31。條款很細，大筆消費前到銀行 App 再確認。</div>`;
+  <h2>我有的卡</h2><div class="box"><div class="chips">${Object.entries(CARD).map(([k,v])=>`<button class="b ${cards.own.includes(k)?'on':''}" data-own="${k}">${cards.own.includes(k)?'✓ ':''}${v[0]}</button>`).join('')}</div>${cards.own.includes('yt')?`<div class="f" style="margin-top:10px"><label>元大會員等級<select id="yl">${YL.map((x,i)=>`<option value="${i}" ${i===cards.yl?'selected':''}>${x[0]}</option>`).join('')}</select></label></div>`:''}${cards.cus.map((c,i)=>`<div class="row"><span class="g">${esc(c.n)}　${esc(c.p)}%　<span class="s">${esc(c.s||'所有場景')}</span></span><button class="x" data-cx="${i}" aria-label="刪除">✕</button></div>`).join('')}
+  <div class="f" style="margin-top:12px"><label>其他卡<input id="xn"></label><label>回饋 %<input id="xp" type="number" step="0.1" inputmode="decimal"></label><label>場景<select id="xs"><option value="">所有場景</option>${SC.map(x=>`<option>${esc(x[0])}</option>`).join('')}</select></label><button class="b p" style="align-self:end" data-a="xadd">加卡</button></div></div><div class="s">整理於 2026-12-08，中信、CUBE、元大權益到 12/31。條款很細，大筆消費前到銀行 App 再確認。</div>`;
 },
 mt(){
   const cs=mtCars();if(!cs.some(c=>c.n===mtc))mtc=cs[0]?.n||'';const c=cs.find(c=>c.n===mtc);
@@ -277,10 +282,11 @@ document.addEventListener('click',async e=>{
     case'edit':VIEW.ed=!VIEW.ed;return draw();
     case'addl':{const n=$('kn').value.trim();let u=$('ku').value.trim();if(u&&!/^https?:/.test(u))u='https://'+u;if(!n||!u)return;links.push([n,u]);save('links',links);return draw()}
     case'exp':{const t=JSON.stringify({app:'life',air,tooth,links,todo,cards,mt});$('bk').value=t;try{await navigator.clipboard.writeText(t);$('bm').textContent='已複製'}catch{$('bm').textContent='請手動全選複製'}return}
-    case'imp':try{const j=JSON.parse($('bk').value);if(j.app!=='life'||!Array.isArray(j.links)||!Array.isArray(j.tooth?.log))throw 0;links=j.links.filter(l=>Array.isArray(l)).map(l=>[String(l[0]),String(l[1])]);const D=/^\d{4}-\d\d-\d\d$/;Object.assign(tooth,{last:D.test(j.tooth.last)?j.tooth.last:'',ap:D.test(j.tooth.ap?.d)?j.tooth.ap:null,log:j.tooth.log.filter(l=>D.test(l?.d))});if(j.air?.county&&j.air?.home)Object.assign(air,{county:String(j.air.county),home:String(j.air.home),near:!!j.air.near});if(Array.isArray(j.todo)){todo=j.todo.filter(t=>t&&t.n).map(t=>({n:String(t.n),d:D.test(t.d)?t.d:'',r:+t.r||0,o:+t.o||0}));save('todo',todo)}if(Array.isArray(j.cards?.own)&&Array.isArray(j.cards.cus)){cards.own=j.cards.own.filter(k=>CARD[k]);cards.cus=j.cards.cus.filter(c=>c&&c.n&&+c.p>0).map(c=>({n:String(c.n),p:+c.p,s:String(c.s||'')}));save('cards',cards)}if(j.mt&&typeof j.mt==='object'){mt={};for(const n in j.mt){const o=mt[n]={km:+j.mt[n]?.km||0,it:{}};for(const[k]of MT){const x=j.mt[n]?.it?.[k];if(x&&D.test(x.d))o.it[k]={d:x.d,k:+x.k||0,mo:+x.mo||12,km:+x.km||0}}}save('mt',mt)}save('links',links);save('tooth',tooth);save('air',air);draw();$('bm').textContent='已還原'}catch{$('bm').textContent='內容不對'}
+    case'imp':try{const j=JSON.parse($('bk').value);if(j.app!=='life'||!Array.isArray(j.links)||!Array.isArray(j.tooth?.log))throw 0;links=j.links.filter(l=>Array.isArray(l)).map(l=>[String(l[0]),String(l[1])]);const D=/^\d{4}-\d\d-\d\d$/;Object.assign(tooth,{last:D.test(j.tooth.last)?j.tooth.last:'',ap:D.test(j.tooth.ap?.d)?j.tooth.ap:null,log:j.tooth.log.filter(l=>D.test(l?.d))});if(j.air?.county&&j.air?.home)Object.assign(air,{county:String(j.air.county),home:String(j.air.home),near:!!j.air.near});if(Array.isArray(j.todo)){todo=j.todo.filter(t=>t&&t.n).map(t=>({n:String(t.n),d:D.test(t.d)?t.d:'',r:+t.r||0,o:+t.o||0}));save('todo',todo)}if(Array.isArray(j.cards?.own)&&Array.isArray(j.cards.cus)){cards.own=j.cards.own.filter(k=>CARD[k]);cards.yl=YL[j.cards.yl]?j.cards.yl:0;if(!j.cards.yt)cards.own.push('yt');cards.yt=1;cards.cus=j.cards.cus.filter(c=>c&&c.n&&+c.p>0).map(c=>({n:String(c.n),p:+c.p,s:String(c.s||'')}));save('cards',cards)}if(j.mt&&typeof j.mt==='object'){mt={};for(const n in j.mt){const o=mt[n]={km:+j.mt[n]?.km||0,it:{}};for(const[k]of MT){const x=j.mt[n]?.it?.[k];if(x&&D.test(x.d))o.it[k]={d:x.d,k:+x.k||0,mo:+x.mo||12,km:+x.km||0}}}save('mt',mt)}save('links',links);save('tooth',tooth);save('air',air);draw();$('bm').textContent='已還原'}catch{$('bm').textContent='內容不對'}
   }
 });
 document.addEventListener('change',e=>{
+  if(e.target.id==='yl'){cards.yl=+e.target.value;save('cards',cards);return draw()}
   if(e.target.dataset?.done!=null)return doneTodo(+e.target.dataset.done);
   if(e.target.id==='tl'){tooth.last=e.target.value;keepT()}
   if(e.target.id==='cty'){air.county=e.target.value;air.home=towns()[0]?.n||'';air.near=false;sel='';save('air',air);getAir()}
