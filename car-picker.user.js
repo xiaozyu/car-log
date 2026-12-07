@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         選車（8891＋杰運 比價避雷）
 // @namespace    xiaozyu.8891
-// @version      2.0.0
+// @version      2.1.0
 // @description  手機／平板／電腦共用：跨站找車、同款行情、芭樂價偵測、收藏比較、降價紀錄、丟 Claude 分析。自用，按了才抓。
 // @match        https://*.8891.com.tw/*
 // @updateURL    https://raw.githubusercontent.com/xiaozyu/car-log/main/car-picker.user.js
@@ -353,6 +353,7 @@
   async function search() {
     const key = clean(A.q.key);
     if (!key || A.busy) return;
+    if (A.q.npKey !== key) { A.q.np = ''; A.q.npKey = key; save('cp_q', A.q); }
     A.busy = true; A.cars = []; A.limit = 60; A.msg = '查詢中…'; draw();
     const map = new Map(), warn = [];
     let total = 0;
@@ -393,6 +394,14 @@
     return A.cars.filter(c => (!q.y || c.y >= +q.y) && (!q.p || c.p <= +q.p) && (!q.km || (c.km != null && c.km <= q.km * 1e4)) && (!q.strict || c.strict) && (!q.hideRed || c.lv < 2))
       .sort((a, b) => (SORT[q.sort] || SORT.best)[1](a) - (SORT[q.sort] || SORT.best)[1](b));
   }
+  function depTable() {
+    const g = {};
+    A.cars.forEach(c => { if (c.lv < 2) (g[c.y] ||= []).push(c.p); });
+    const r = Object.keys(g).filter(y => g[y].length >= 3).sort().reverse().map(y => ({ y: +y, p: quant(g[y], .5), n: g[y].length }));
+    const np = +A.q.np > 0 ? +A.q.np : 0;
+    if (!r.length) return '';
+    return `<details class="box" ${np ? 'open' : ''}><summary><b>各年份行情與折舊</b></summary><div class="tw"><table class="d"><tr><th>年份</th><td>中位價</td><td>${np ? '比新車便宜' : '比新一年便宜'}</td><td>剩新車價</td></tr>${r.map((x, i) => `<tr><th>${x.y}</th><td>${x.p.toFixed(1)} 萬（${x.n} 台）</td><td>${np ? (np - x.p).toFixed(1) + ' 萬' : i ? (r[i - 1].p - x.p).toFixed(1) + ' 萬' : '—'}</td><td>${np ? Math.round(x.p / np * 100) + '%' : '填新車價'}</td></tr>`).join('')}</table></div><p class="s">各等級混在一起算，是開價中位數；% 用現在新車價比。</p></details>`;
+  }
   const name = c => (c.model ? `${c.model} ${c.y} ${c.trim}` : c.trim);
   const kmT = v => (v == null ? '里程不明' : v >= 1e4 ? (v / 1e4).toFixed(1) + ' 萬km' : v + ' km');
   const mkt = c => (c.med ? `行情 ${c.lo.toFixed(1)}–${c.hi.toFixed(1)} 萬（${c.n} 台），${Math.abs(c.diff) < .005 ? '＝中位' : (c.diff < 0 ? '低 ' : '高 ') + Math.abs(Math.round(c.diff * 100)) + '%'}` : '樣本不足，無行情');
@@ -430,6 +439,7 @@
   .v{padding:0 11px 8px;font-size:14px;flex:1}.v b{color:#fff;border-radius:5px;padding:2px 8px;margin-right:6px}.act{display:flex;border-top:1px solid #e6ebf0}.act>*{flex:1;border:0;background:none;font:inherit;color:#1d3f75;padding:11px 4px;cursor:pointer;text-align:center;text-decoration:none}.act>*+*{border-left:1px solid #e6ebf0}.act .on{background:#fff3d9;font-weight:700}
   .tw{overflow-x:auto;background:#fff;border-radius:10px}table{border-collapse:collapse}th,td{padding:9px 11px;border-bottom:1px solid #e6ebf0;text-align:left;vertical-align:top;min-width:172px;font-weight:400}th{position:sticky;left:0;min-width:76px;background:#f3f6f9;color:#52616f}td.best{background:#e7f5ec;font-weight:700}td img{width:150px;height:112px;object-fit:cover;border-radius:7px;display:block}
   .box{background:#fff;border-radius:10px;padding:13px 15px;margin-bottom:11px}.box h3{margin:0 0 7px;font-size:16px}.box p{margin:0 0 9px}li{margin-bottom:6px}ul{margin:0;padding-left:21px}.msg{padding:5px 2px 9px;color:#52616f}
+  table.d th,table.d td{min-width:84px}summary{cursor:pointer}
   </style><button class="open">選車</button><div class="app" hidden><nav></nav><main><div class="in"></div></main></div>`;
   const el = s => R.querySelector(s), app = el('.app'), view = el('.in');
 
@@ -444,7 +454,7 @@
   function results() {
     const l = shown(), red = A.cars.filter(c => c.lv === 2).length;
     const box = R.getElementById('res');
-    if (box) box.innerHTML = `<div class="msg" id="msg">${A.cars.length ? `符合 ${l.length}／${A.cars.length} 台，高風險 ${red} 台${A.q.hideRed && red ? '（已隱藏）' : ''}。` : ''}${esc(A.msg)}</div>
+    if (box) box.innerHTML = `<div class="msg" id="msg">${A.cars.length ? `符合 ${l.length}／${A.cars.length} 台，高風險 ${red} 台${A.q.hideRed && red ? '（已隱藏）' : ''}。` : ''}${esc(A.msg)}</div>${depTable()}
       <div class="grid">${l.slice(0, A.limit).map(card).join('')}</div>${l.length > A.limit ? '<div class="r" style="margin-top:12px"><button class="b g" data-a="more">再顯示 60 台</button></div>' : ''}`;
   }
   const status = () => { const m = R.getElementById('msg'); if (m) m.textContent = A.msg; };
@@ -453,7 +463,7 @@
       const q = A.q;
       view.innerHTML = `<div class="r"><input class="g" data-q="key" enterkeyhint="search" placeholder="廠牌 車款，例 Nissan Kicks" value="${esc(q.key)}"><button class="b pri" data-a="go" ${A.busy ? 'disabled' : ''}>找車</button></div>
         <div class="r">${A.watch.map((w, i) => `<span class="chip"><button data-w="${i}">${esc(w)}</button><button data-wx="${i}" aria-label="移除 ${esc(w)}">✕</button></span>`).join('')}${q.key && !A.watch.includes(clean(q.key)) ? '<button class="b" data-a="watch">＋追蹤這款</button>' : ''}</div>
-        <div class="r"><input class="n" type="number" inputmode="numeric" data-q="p" placeholder="最高 萬" value="${esc(q.p)}"><input class="n" type="number" inputmode="numeric" data-q="y" placeholder="最舊 年份" value="${esc(q.y)}"><input class="n" type="number" inputmode="decimal" data-q="km" placeholder="最多 萬km" value="${esc(q.km)}"><select data-q="sort" aria-label="排序">${Object.entries(SORT).map(([k, v]) => `<option value="${k}" ${q.sort === k ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></div>
+        <div class="r"><input class="n" type="number" inputmode="numeric" data-q="p" placeholder="最高 萬" value="${esc(q.p)}"><input class="n" type="number" inputmode="numeric" data-q="y" placeholder="最舊 年份" value="${esc(q.y)}"><input class="n" type="number" inputmode="decimal" data-q="km" placeholder="最多 萬km" value="${esc(q.km)}"><input class="n" type="number" inputmode="decimal" data-q="np" placeholder="新車價 萬" value="${esc(q.np || '')}"><select data-q="sort" aria-label="排序">${Object.entries(SORT).map(([k, v]) => `<option value="${k}" ${q.sort === k ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></div>
         <div class="r"><label><input type="checkbox" data-q="hideRed" ${q.hideRed ? 'checked' : ''}>隱藏高風險</label><label><input type="checkbox" data-q="strict" ${q.strict ? 'checked' : ''}>只看 8891 嚴選</label><label><input type="checkbox" data-q="jw" ${q.jw ? 'checked' : ''}>含杰運</label>${q.key ? '<button class="b" data-a="newcar">該買新車還是中古？</button>' : ''}</div><div id="res"></div>`;
       results();
     },
@@ -503,6 +513,7 @@
     if (!k) return;
     A.q[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
     save('cp_q', A.q);
+    if (k === 'np') A.q.npKey = clean(A.q.key);
     if (k !== 'key' && k !== 'jw') results();
   });
   R.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.target.dataset?.q === 'key') search(); e.stopPropagation(); });
