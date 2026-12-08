@@ -373,36 +373,44 @@ mt(){
 }});
 /* ===== 火車：TDX 免帳號（同一網路每天約 20 次），整天時刻表抓一次存起來 ===== */
 const RT='https://tdx.transportdata.tw/api/basic/',tw=s=>s.replace(/臺/g,'台');
-let rail=load('rail2',null),trMap=null,trBox=null,trErr='',trBusy=false,trLive=null,trTok=0,trAct='a',trDate='',trWin='now',trHop=true,trRide=true,trKind='all',trSort='t',trMore={};
+let rail=load('rail3',null),trMap=null,trBox=null,trErr='',trBusy=false,trLive=null,trTok=0,trAct='a',trDate='',trWin='now',trHop=true,trRide=true,trKind='all',trSort='t',trMore={};
 const tr={a:'',b:'',his:[],fav:{},...load('tr',{})},trDay={},trRes={};
 if(tr.a)trAct='b';
 const FULL=()=>[PX(119.95),PY(25.36),PX(122.1)-PX(119.95),PY(21.86)-PY(25.36)],grp=k=>tw(k).replace(/[市縣]$/,''); // 新竹縣市、嘉義縣市合成一塊
 const LINK={H0990:'南港',H1000:'台北',H1010:'板橋',H1030:'六家',H1035:'豐富',H1040:'新烏日',H1060:'沙崙',H1070:'新左營'}; // 高鐵站走得到的台鐵站
 const sn=id=>rail?.s[id]?.[0]||id,sg=id=>rail?.s[id]?.[4]||'',hm=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0'),dur=m=>(m>=60?Math.floor(m/60)+' 時 ':'')+(m%60?m%60+' 分':''),isToday=()=>trDate===ymd(new Date()),nowM=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
 const tid=n=>Object.keys(rail.s).find(i=>i[0]!=='H'&&rail.s[i][0]===n);
-async function tdx(u){const r=await fetch(RT+u+'?$format=JSON',{signal:AbortSignal.timeout(40000)});if(r.status===429)throw Error('這個網路今天的免費次數用完了，關 Wi-Fi 改行動網路再開，或看官網');if(!r.ok)throw Error('交通部資料站錯誤 '+r.status);return r.json()}
+async function tdx(u,ms=20000){const r=await fetch(RT+u+'?$format=JSON',{signal:AbortSignal.timeout(ms)});if(r.status===429)throw Error('交通部資料今天抓太多次，晚點再試，或改用行動網路');if(!r.ok)throw Error('交通部資料站錯誤 '+r.status);return r.json()}
 async function railBase(){
-  await getTopo();if(rail&&Date.now()-rail.at<120*864e5)return;
-  try{const[s,l,h,f]=await Promise.all([tdx('v3/Rail/TRA/Station'),tdx('v3/Rail/TRA/StationOfLine'),tdx('v2/Rail/THSR/Station'),tdx('v2/Rail/THSR/ODFare')]),o={at:Date.now(),s:{},l:l.StationOfLines.map(x=>x.Stations.map(y=>y.StationID)),f:{}};
-    const where=(ad,x,y)=>{const m=tw(ad||'').match(/[^\d\s]{2}[市縣]/)?.[0];if(m&&ctys().includes(m))return grp(m);return grp(ctys().find(k=>towns(k).some(t=>hit(t,x,y)))||'')};
-    for(const x of s.Stations){const p=x.StationPosition;if(!/環島/.test(x.StationName.Zh_tw))o.s[x.StationID]=[tw(x.StationName.Zh_tw),p.PositionLon,p.PositionLat,+(x.StationClass||5),where(x.StationAddress,p.PositionLon,p.PositionLat)]}
-    for(const x of h){const p=x.StationPosition;o.s['H'+x.StationID]=['高鐵'+tw(x.StationName.Zh_tw),p.PositionLon,p.PositionLat,0,grp(x.LocationCity)]}
-    for(const x of f){const p=c=>x.Fares.find(y=>y.TicketType===1&&y.FareClass===1&&y.CabinClass===c)?.Price;o.f['H'+x.OriginStationID+'H'+x.DestinationStationID]=[p(1),p(3)]}
-    rail=o;save('rail2',rail)}catch(e){if(!rail)throw e}
+  await getTopo();if(rail&&rail._ok)return;
+  try{const r=await fetch('rail/base.json');if(!r.ok)throw Error('車站資料下載失敗');rail=await r.json();Object.defineProperty(rail,'_ok',{value:1});save('rail3',rail)}catch(e){if(!rail)throw e}
 }
 const mm=s=>+s.slice(0,2)*60+ +s.slice(3,5);
 const stops=(l,h)=>{let p=0;const fix=s=>{let m=mm(s);while(m<p)m+=1440;return p=m};return[...l].sort((a,b)=>a.StopSequence-b.StopSequence).filter(s=>!s.SuspendedFlag).map(s=>[h+s.StationID,fix(s.ArrivalTime||s.DepartureTime),fix(s.DepartureTime||s.ArrivalTime)])};
-// 一班車：[車次, 車種碼, 車種, 往, 可帶單車, 停靠[站,到,開]]
+// 一班車：[車次, 車種碼, 車種, 往, 可帶單車, 停靠[站,到,開]]。專案裡有 rail/tra.json 就讀它（不吃查詢次數），沒有才問 TDX，再不行用手機存過的班表
 const packT=j=>j.TrainTimetables.filter(t=>!t.TrainInfo.SuspendedFlag).map(t=>{const i=t.TrainInfo;return[i.TrainNo,i.TrainTypeCode,i.TrainTypeName.Zh_tw.startsWith('自強(3000)')?'自強 3000':i.TrainTypeName.Zh_tw.split('(')[0],tw(i.TripHeadSign||''),i.BikeFlag,stops(t.StopTimes,'')]});
 const packH=j=>j.map(t=>{const i=t.DailyTrainInfo;return[String(+i.TrainNo),'H','高鐵','往'+tw(i.EndingStationName.Zh_tw),0,stops(t.StopTimes,'H')]});
+let traAll=null,hsrNo=0;
+// 高鐵：當天班表抓得到就用並存著，抓不到用專案裡的底表
+async function hsrDay(d){
+  const key=location.origin+'/hsr/'+d;let c;try{c=await caches.open('tra');const r=await c.match(key);if(r)return r.json()}catch{}
+  if(Date.now()-hsrNo<18e5)return null;
+  try{const j=packH(await tdx('v2/Rail/THSR/DailyTimetable/TrainDate/'+d,9000));if(j.length<50)throw 0;try{await c?.put(key,new Response(JSON.stringify(j)));for(const k of await c.keys())if(k.url.split('/').pop()<ymd(new Date(Date.now()-14*864e5)))c.delete(k)}catch{}return j}catch{hsrNo=Date.now();return null}
+}
 async function trLoad(d){
-  if(trDay[d]&&Date.now()-trDay[d].at<432e5)return trDay[d];
-  let c,old=null;const key=location.origin+'/tra2/'+d;
-  try{c=await caches.open('tra');old=await c.match(key).then(r=>r&&r.json())}catch{}
-  let j=old&&Date.now()-old.at<432e5?old:null;
-  if(!j)try{const[r,h]=await Promise.all([tdx('v3/Rail/TRA/DailyTrainTimetable/TrainDate/'+d),tdx('v2/Rail/THSR/DailyTimetable/TrainDate/'+d).catch(()=>null)]);if(!r.TrainTimetables?.length)throw Error('這天還沒有時刻表');j={at:Date.now(),t:packT(r),h:h?packH(h):[]};
-    if(h?.length)try{await c?.put(key,new Response(JSON.stringify(j)));for(const k of await c.keys())if(k.url.split('/').pop()<ymd(new Date()))c.delete(k)}catch{}}catch(e){if(!old)throw e;j=old}
-  j.ix={};for(const t of j.t)t[5].forEach((s,k)=>(j.ix[s[0]]||=[]).push([t,k]));for(const k in trRes)if(k.startsWith(d))delete trRes[k];return trDay[d]=j;
+  if(trDay[d])return trDay[d];
+  if(traAll===null)try{const r=await fetch('rail/tra.json');traAll=r.ok?await r.json():false}catch{traAll=false}
+  let t=traAll&&traAll.d[d]?.map(i=>traAll.t[i]),alt='';
+  if(!t){let c;const root=location.origin+'/tra2/',get=async k=>(await c.match(root+k).then(r=>r&&r.json()))?.t;
+    try{c=await caches.open('tra');t=await get(d)}catch{}
+    if(!t)try{const r=await tdx('v3/Rail/TRA/DailyTrainTimetable/TrainDate/'+d);if(!r.TrainTimetables?.length)throw Error('這天還沒有時刻表');t=packT(r);try{await c?.put(root+d,new Response(JSON.stringify({t})))}catch{}}
+    catch(e){ // 先找同一個星期幾，再找最近的
+      let ks=[];try{ks=(await c.keys()).filter(k=>k.url.includes('/tra2/')).map(k=>k.url.split('/').pop())}catch{}
+      const w=x=>parse(x).getDay(),o=ks.sort((x,y)=>(w(y)===w(d))-(w(x)===w(d))||Math.abs(parse(x)-parse(d))-Math.abs(parse(y)-parse(d)))[0];if(!o)throw e;t=await get(o);alt=o}}
+  const j={t,alt,h:rail.h,old:1,ix:{}};for(const t of j.t)t[5].forEach((s,k)=>(j.ix[s[0]]||=[]).push([t,k]));
+  hsrDay(d).then(h=>{if(h){j.h=h;j.old=0;for(const k in trRes)if(k.startsWith(d))delete trRes[k];draw('train')}});
+  if(!alt)trDay[d]=j;else{trDay[d]=j;setTimeout(()=>{delete trDay[d];for(const k in trRes)if(k.startsWith(d))delete trRes[k]},18e5)}
+  return j;
 }
 const better=(l,dir=[])=>l.filter((c,n)=>!dir.some(o=>o.dep>=c.dep&&o.arr<=c.arr)&&!l.some((o,m)=>o!==c&&o.dep>=c.dep&&o.arr<=c.arr&&(o.dep>c.dep||o.arr<c.arr||m<n)));
 function trDirect(D,a,b){const r=[];for(const[t,k]of D.ix[a]||[]){const s=t[5],e=s.findIndex((x,n)=>n>k&&x[0]===b);if(e>0)r.push({dep:s[k][2],arr:s[e][1],legs:[[t,k,e]]})}return r}
@@ -525,7 +533,7 @@ VIEW.train=()=>{
   ${seg('sort',[['t','照時間'],['d','比速度'],['p','比價錢']],trSort)}
   <div class="r ab"><button class="b ${trHop?'on':''}" aria-pressed="${trHop}" data-tr="hop">含轉車</button><button class="b ${trRide?'on':''}" aria-pressed="${trRide}" data-tr="ride">高鐵算接駁</button>${td?'<button class="b" data-tr="live">看誤點</button>':''}</div>
   <div class="box tb">${L.map(row).join('')||`<div class="s" style="padding:12px">${trKind==='hsr'&&!D.h.length?'高鐵時刻沒抓到':'這個時段沒有班次'}${td&&trWin==='now'?'，看<button class="lk" data-tr="day" data-v="'+tm+'">明天</button>':''}</div>`}</div>
-  <div class="s">右邊是全票票價，高鐵是標準車廂。「約」是台鐵照官方費率和里程算的，誤差約 2%。高鐵算接駁＝有台鐵連通的高鐵站會把台鐵那段時間和票價加進去；桃園、彰化、雲林、嘉義高鐵站沒連台鐵，只算到高鐵站。兩鐵＝整趟都能帶單車，單車票另計。資料：交通部 TDX。訂票：<a href="https://www.trc.com.tw/tra-tip-web/tip" target="_blank" rel="noopener">台鐵</a>、<a href="https://www.thsrc.com.tw/" target="_blank" rel="noopener">高鐵</a></div>`}`}`;
+  <div class="s">右邊是全票票價，高鐵是標準車廂。「約」是台鐵照官方費率和里程算的，誤差約 2%。高鐵算接駁＝有台鐵連通的高鐵站會把台鐵那段時間和票價加進去；桃園、彰化、雲林、嘉義高鐵站沒連台鐵，只算到高鐵站。兩鐵＝整趟都能帶單車，單車票另計。資料：台鐵公開時刻表、交通部 TDX。${D.alt?`<b>台鐵資料今天抓不到，先用 ${D.alt.slice(5)} 的班表，搭車前再確認。</b>`:''}${D.old?'高鐵目前用 12/9 平日班表，假日可能不同。':''}訂票：<a href="https://www.trc.com.tw/tra-tip-web/tip" target="_blank" rel="noopener">台鐵</a>、<a href="https://www.thsrc.com.tw/" target="_blank" rel="noopener">高鐵</a></div>`}`}`;
 };
 function trClick(d){
   if(d.tr==='a'||d.tr==='b'){trAct=d.tr;return draw('train')}
