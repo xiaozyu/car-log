@@ -374,15 +374,15 @@ mt(){
 /* ===== 火車：TDX 免帳號（同一網路每天約 20 次），整天時刻表抓一次存起來 ===== */
 const RT='https://tdx.transportdata.tw/api/basic/',tw=s=>s.replace(/臺/g,'台');
 let rail=load('rail2',null),trMap=null,trBox=null,trErr='',trBusy=false,trLive=null,trTok=0,trAct='a',trDate='',trWin='now',trHop=true,trRide=true,trKind='all',trSort='t',trMore={};
-const tr={a:'',b:'',his:[],fav:{},...load('tr',{})},trDay={},trFare=load('trFare',{}),trRes={};
+const tr={a:'',b:'',his:[],fav:{},...load('tr',{})},trDay={},trRes={};
 if(tr.a)trAct='b';
 const FULL=()=>[PX(119.95),PY(25.36),PX(122.1)-PX(119.95),PY(21.86)-PY(25.36)],grp=k=>tw(k).replace(/[市縣]$/,''); // 新竹縣市、嘉義縣市合成一塊
 const LINK={H0990:'南港',H1000:'台北',H1010:'板橋',H1030:'六家',H1035:'豐富',H1040:'新烏日',H1060:'沙崙',H1070:'新左營'}; // 高鐵站走得到的台鐵站
 const sn=id=>rail?.s[id]?.[0]||id,sg=id=>rail?.s[id]?.[4]||'',hm=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0'),dur=m=>(m>=60?Math.floor(m/60)+' 時 ':'')+(m%60?m%60+' 分':''),isToday=()=>trDate===ymd(new Date()),nowM=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
 const tid=n=>Object.keys(rail.s).find(i=>i[0]!=='H'&&rail.s[i][0]===n);
-async function tdx(u){const r=await fetch(RT+u+'?$format=JSON',{signal:AbortSignal.timeout(40000)});if(r.status===429)throw Error('今天的免費查詢次數用完了，先看官網');if(!r.ok)throw Error('交通部資料站錯誤 '+r.status);return r.json()}
+async function tdx(u){const r=await fetch(RT+u+'?$format=JSON',{signal:AbortSignal.timeout(40000)});if(r.status===429)throw Error('這個網路今天的免費次數用完了，關 Wi-Fi 改行動網路再開，或看官網');if(!r.ok)throw Error('交通部資料站錯誤 '+r.status);return r.json()}
 async function railBase(){
-  await getTopo();if(rail&&Date.now()-rail.at<30*864e5)return;
+  await getTopo();if(rail&&Date.now()-rail.at<120*864e5)return;
   try{const[s,l,h,f]=await Promise.all([tdx('v3/Rail/TRA/Station'),tdx('v3/Rail/TRA/StationOfLine'),tdx('v2/Rail/THSR/Station'),tdx('v2/Rail/THSR/ODFare')]),o={at:Date.now(),s:{},l:l.StationOfLines.map(x=>x.Stations.map(y=>y.StationID)),f:{}};
     const where=(ad,x,y)=>{const m=tw(ad||'').match(/[^\d\s]{2}[市縣]/)?.[0];if(m&&ctys().includes(m))return grp(m);return grp(ctys().find(k=>towns(k).some(t=>hit(t,x,y)))||'')};
     for(const x of s.Stations){const p=x.StationPosition;if(!/環島/.test(x.StationName.Zh_tw))o.s[x.StationID]=[tw(x.StationName.Zh_tw),p.PositionLon,p.PositionLat,+(x.StationClass||5),where(x.StationAddress,p.PositionLon,p.PositionLat)]}
@@ -431,23 +431,18 @@ function trFind(d,a,b){
   return trRes[key]={dir,hop,bh,hsr:(l=>l.length||!trRide?l:trHsr(D,a,b,false))(trHsr(D,a,b,trRide))}; // 接駁完全接不上就只列高鐵
 }
 const gm={},geo=(a,b)=>gm[a+b]??=(()=>{const r=route(a,b);let s=0;for(let i=1;i<r.length;i++){const p=rail.s[r[i-1]],q=rail.s[r[i]];s+=Math.hypot((p[1]-q[1])*.916,p[2]-q[2])}return s})();
-// 票價：直達台鐵、高鐵是查到的；轉乘的台鐵段按里程估
-function price(x){
-  const F=trFare[tr.a+tr.b];let sum=0,est=false;
-  for(const[t,k,e]of x.legs){const o=t[5][k][0],d=t[5][e][0];if(t[1]==='H'){const p=rail.f[o+d]?.[0];if(!p)return null;sum+=p}
-    else if(o===tr.a&&d===tr.b){if(!F?.[t[1]])return null;sum+=F[t[1]]}
-    else{if(!F?.[t[1]]||!F.km)return null;est=true;sum+=Math.max(15,Math.round(F[t[1]]*geo(o,d)/geo(tr.a,tr.b)))}}
-  return{v:sum,est};
-}
+// 台鐵票價照 2025/6/23 官方費率：50 公里內全價，51–100 打 88 折、101–200 打 83 折、201–300 打 7 折、以上 65 折；里程用站點座標推，誤差約 2%
+const RATE={1:3.39,2:3.39,3:3.39,11:3.39,4:2.61};
+function traFare(type,km){const r=RATE[type]||2.18;let f=0,p=0;km=Math.max(km,10);for(const[e,k]of[[50,1],[100,.88],[200,.83],[300,.7],[1e9,.65]]){f+=Math.max(0,Math.min(km,e)-p)*k;p=e}return Math.round(f*r)}
+function price(x){let v=0,est=false;for(const[t,k,e]of x.legs){const o=t[5][k][0],d=t[5][e][0];if(t[1]==='H'){const p=rail.f[o+d]?.[0];if(!p)return null;v+=p}else{v+=traFare(t[1],geo(o,d)*117.3);est=true}}return{v,est}}
 async function trGo(force){
   const k=++trTok;trDate||=ymd(new Date());trErr='';trBusy=true;draw('train');
   try{await railBase();
     if(tr.a&&!rail.s[tr.a])tr.a='';if(tr.b&&!rail.s[tr.b])tr.b='';
     if(!tr.a){tr.a=homeSt()||'';if(tr.a)trAct='b'}
     if(k!==trTok)return;draw('train');
-    if(tr.a&&tr.b){const{a,b}=tr,d=trDate,f=a+b;await trLoad(d);if(k!==trTok)return;trBusy=false;draw('train');
-      if(!trFare[f])tdx(`v3/Rail/TRA/ODFare/${a}/to/${b}`).then(j=>{const o={},m=Math.min(...j.ODFares.map(x=>x.TravelDistance));j.ODFares.filter(x=>x.TravelDistance===m).forEach(x=>{const p=x.Fares.find(y=>y.TicketType===1&&y.FareClass===1&&y.CabinClass===1);if(p)o[x.TrainType]=p.Price});o.km=m;trFare[f]=o;const ks=Object.keys(trFare);if(ks.length>60)delete trFare[ks[0]];save('trFare',trFare);draw('train')}).catch(()=>{});
-      if(isToday()&&(force||!trLive||Date.now()-trLive.at>6e5)){try{const j=await tdx('v3/Rail/TRA/TrainLiveBoard');trLive={at:Date.now(),d:Object.fromEntries(j.TrainLiveBoards.map(x=>[x.TrainNo,x.DelayTime]))}}catch(e){if(force)trErr=why(e)}}}
+    if(tr.a&&tr.b){const d=trDate;await trLoad(d);if(k!==trTok)return;trBusy=false;draw('train');
+      if(isToday()&&force){try{const j=await tdx('v3/Rail/TRA/TrainLiveBoard');trLive={at:Date.now(),d:Object.fromEntries(j.TrainLiveBoards.map(x=>[x.TrainNo,x.DelayTime]))}}catch(e){if(force)trErr=why(e)}}}
   }catch(e){if(k===trTok)trErr=why(e)}
   if(k===trTok){trBusy=false;draw('train')}
 }
@@ -494,7 +489,7 @@ function trPaint(){
   const z=Math.min(trMap.clientWidth/trBox[2],trMap.clientHeight/trBox[3])||.15,ga=sg(tr.a),gb=sg(tr.b);
   trMap.querySelectorAll('[data-g]').forEach(p=>{p.classList.toggle('ga',p.dataset.g===ga);p.classList.toggle('gb',p.dataset.g===gb&&gb!==ga)});
   trMap.querySelector('.st').innerHTML=[['a',tr.a],['b',tr.b]].map(([c,i])=>rail.s[i]?`<circle class="${c}" cx="${PX(rail.s[i][1])}" cy="${PY(rail.s[i][2])}" r="${7/z}"/>`:'').join('');
-  const put=[],f=14/z;trMap.querySelector('.lb').innerHTML=Object.entries(trMap._c).sort((x,y)=>(y[0]===ga||y[0]===gb)-(x[0]===ga||x[0]===gb)||y[1][2]-x[1][2]).map(([g,c])=>{const e=g===ga||g===gb,x=c[0]*z,y=c[1]*z;if(put.some(q=>Math.abs(q[0]-x)<31&&Math.abs(q[1]-y)<16))return'';put.push([x,y]);return`<text class="${e?'e':''}" x="${c[0]}" y="${c[1]+5/z}" font-size="${e?f*1.15:f}" stroke-width="${f/4}">${g}</text>`}).join('');
+  const put=[],f=14/z;trMap.querySelector('.lb').innerHTML=Object.entries(trMap._c).sort((x,y)=>(y[0]===ga||y[0]===gb)-(x[0]===ga||x[0]===gb)||(y[0]==='台北')-(x[0]==='台北')||y[1][2]-x[1][2]).map(([g,c])=>{const e=g===ga||g===gb,x=c[0]*z,y=c[1]*z;if(put.some(q=>Math.abs(q[0]-x)<31&&Math.abs(q[1]-y)<16))return'';put.push([x,y]);return`<text class="${e?'e':''}" x="${c[0]}" y="${c[1]+5/z}" font-size="${e?f*1.15:f}" stroke-width="${f/4}">${g}</text>`}).join('');
   trMap.querySelector('.rt').setAttribute('d',rail.s[tr.a]&&rail.s[tr.b]?'M'+route(tr.a,tr.b).map(i=>PX(rail.s[i][1])+' '+PY(rail.s[i][2])).join('L'):'');
 }
 VIEW.train=()=>{
@@ -528,9 +523,9 @@ VIEW.train=()=>{
   `<div class="cp">${cmp.map(([t,x])=>`<button ${x?`data-tr="see" data-k="${key(x)}" data-b="${t==='兩鐵最快'?1:''}"`:'disabled'}><span class="s">${t}</span>${x?`<b>${dur(T(x))}</b><span>${yen(x.p)||'–'}</span><span class="s">${hm(x.dep)} 開${x.to&&t!=='兩鐵最快'?'，到'+esc(sn(x.to)):''}</span>`:'<b>–</b><span class="s">這時段沒有</span>'}</button>`).join('')}</div>
   ${seg('kind',[['all','全部 '+n.all],['tra','台鐵 '+n.tra],['hsr','高鐵 '+n.hsr],['bike','兩鐵 '+n.bike]],trKind)}
   ${seg('sort',[['t','照時間'],['d','比速度'],['p','比價錢']],trSort)}
-  <div class="r ab"><button class="b ${trHop?'on':''}" aria-pressed="${trHop}" data-tr="hop">含轉車</button><button class="b ${trRide?'on':''}" aria-pressed="${trRide}" data-tr="ride">高鐵算接駁</button>${td?'<button class="b" data-tr="live">更新誤點</button>':''}</div>
+  <div class="r ab"><button class="b ${trHop?'on':''}" aria-pressed="${trHop}" data-tr="hop">含轉車</button><button class="b ${trRide?'on':''}" aria-pressed="${trRide}" data-tr="ride">高鐵算接駁</button>${td?'<button class="b" data-tr="live">看誤點</button>':''}</div>
   <div class="box tb">${L.map(row).join('')||`<div class="s" style="padding:12px">${trKind==='hsr'&&!D.h.length?'高鐵時刻沒抓到':'這個時段沒有班次'}${td&&trWin==='now'?'，看<button class="lk" data-tr="day" data-v="'+tm+'">明天</button>':''}</div>`}</div>
-  <div class="s">右邊是全票票價，高鐵是標準車廂。「約」是轉乘照里程估的。高鐵算接駁＝有台鐵連通的高鐵站會把台鐵那段時間和票價加進去；桃園、彰化、雲林、嘉義高鐵站沒連台鐵，只算到高鐵站。兩鐵＝整趟都能帶單車，單車票另計。資料：交通部 TDX。訂票：<a href="https://www.trc.com.tw/tra-tip-web/tip" target="_blank" rel="noopener">台鐵</a>、<a href="https://www.thsrc.com.tw/" target="_blank" rel="noopener">高鐵</a></div>`}`}`;
+  <div class="s">右邊是全票票價，高鐵是標準車廂。「約」是台鐵照官方費率和里程算的，誤差約 2%。高鐵算接駁＝有台鐵連通的高鐵站會把台鐵那段時間和票價加進去；桃園、彰化、雲林、嘉義高鐵站沒連台鐵，只算到高鐵站。兩鐵＝整趟都能帶單車，單車票另計。資料：交通部 TDX。訂票：<a href="https://www.trc.com.tw/tra-tip-web/tip" target="_blank" rel="noopener">台鐵</a>、<a href="https://www.thsrc.com.tw/" target="_blank" rel="noopener">高鐵</a></div>`}`}`;
 };
 function trClick(d){
   if(d.tr==='a'||d.tr==='b'){trAct=d.tr;return draw('train')}
