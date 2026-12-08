@@ -1,21 +1,18 @@
 name: 火車時刻表
+# 手動或改這支程式時才跑，只讀不寫；結果放在 artifact
 on:
   push:
+    branches: [main]
     paths: ['.github/workflows/rail.yml', 'tools/rail.py']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  probe:
+  fetch:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
-      - name: 測資料來源
-        run: |
-          t(){ echo "== $1"; curl -sS -L -m 60 -o /tmp/o -w '%{http_code} %{size_download} %{time_total}\n' "$1" || true; head -c 600 /tmp/o | tr -d '\0'; echo; }
-          D=$(TZ=Asia/Taipei date -d '+1 day' +%Y%m%d)
-          t "https://ods.railway.gov.tw/tra-ods-web/ods/download/dataResource/railway_schedule/JSON/list"
-          grep -oE 'href="[^"]+"[^>]*>[^<]*' /tmp/o | head -40 || true
-          t "https://data.gov.tw/api/v2/rest/dataset/6138"
-          t "https://tdx.transportdata.tw/api/basic/v2/Rail/THSR/Station?%24format=JSON"
-          t "https://tdx.transportdata.tw/api/basic/v2/Rail/THSR/GeneralTimetable?%24format=JSON"
+      - uses: actions/checkout@v4
+      - run: python3 tools/rail.py
+      - uses: actions/upload-artifact@v4
+        with: { name: tra, path: tra.json, retention-days: 3 }
