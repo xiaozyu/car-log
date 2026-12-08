@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         選車（8891＋杰運 比價避雷）
 // @namespace    xiaozyu.8891
-// @version      2.1.0
+// @version      2.2.0
 // @description  手機／平板／電腦共用：跨站找車、同款行情、芭樂價偵測、收藏比較、降價紀錄、丟 Claude 分析。自用，按了才抓。
 // @match        https://*.8891.com.tw/*
 // @updateURL    https://raw.githubusercontent.com/xiaozyu/car-log/main/car-picker.user.js
@@ -328,8 +328,66 @@
   const norm = t => t.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, '');
   const hit = (title, key) => { const n = norm(title).replace(/\s/g, ''); return norm(key).split(/\s+/).filter(Boolean).every(w => n.includes(w)); };
 
+  /* ---------- 品牌／車款：內建常見款，搜尋時再自動補上沒列到的 ---------- */
+  const CAT = [
+    ['Toyota', '豐田', { 休旅: 'Corolla Cross,RAV4,Yaris Cross,C-HR,Sienta,Wish,Innova,Sienna,Alphard,Town Ace,Fortuner', 轎車掀背: 'Corolla Altis,Vios,Yaris,Camry,Corolla Sport,Auris,Prius,Crown,86,GR86,GR Yaris,Supra', 電動: 'bZ4X' }],
+    ['Nissan', '日產', { 休旅: 'X-Trail,Kicks,Qashqai,Juke,Livina,Rogue,Murano', 轎車掀背: 'Sentra,Tiida,March,Altima,Teana,Leaf,370Z,GT-R', 電動: 'Ariya' }],
+    ['Honda', '本田', { 休旅: 'CR-V,HR-V,ZR-V,Odyssey', 轎車掀背: 'Fit,Civic,City,Accord,Insight' }],
+    ['Mazda', '馬自達', { 休旅: 'CX-3,CX-30,CX-5,CX-60,CX-80,CX-9,5', 轎車掀背: '3,2,6,MX-5' }],
+    ['Ford', '福特', { 休旅: 'Kuga,EcoSport,Territory,Tourneo,Ranger,Explorer', 轎車掀背: 'Focus,Fiesta,Mondeo,Mustang', 電動: 'Mustang Mach-E' }],
+    ['Mitsubishi', '三菱', { 休旅: 'Outlander,Eclipse Cross,Xforce,ASX,Zinger,Delica,Savrin', 轎車掀背: 'Colt Plus,Grand Lancer,Lancer,Fortis' }],
+    ['Hyundai', '現代', { 休旅: 'Tucson,Venue,Kona,Santa Fe,Custin,Staria,Grand Starex,Porter,ix35', 轎車掀背: 'Elantra,Verna,i30,Ioniq', 電動: 'Ioniq 5,Ioniq 6,Inster' }],
+    ['Kia', '起亞', { 休旅: 'Sportage,Sorento,Carnival,Stonic,Niro,Carens', 轎車掀背: 'Picanto,Morning,Rio,Ceed,Stinger', 電動: 'EV6,EV9,EV5,EV3' }],
+    ['Lexus', '凌志', { 休旅: 'NX,RX,UX,LBX,LX,LM,GX', 轎車掀背: 'ES,IS,CT,GS,LS,RC,LC', 電動: 'RZ' }],
+    ['M-Benz', '賓士', { 休旅: 'GLA-Class,GLB-Class,GLC-Class,GLE-Class,GLS-Class,G-Class,GLK-Class,V-Class,Vito', 轎車掀背: 'A-Class,B-Class,C-Class,E-Class,S-Class,CLA-Class,CLS-Class,SLK-Class', 電動: 'EQA,EQB,EQC,EQE,EQS' }],
+    ['BMW', '寶馬', { 休旅: 'X1,X2,X3,X4,X5,X6,X7', 轎車掀背: '1-Series,2-Series,3-Series,4-Series,5-Series,7-Series,M2,M3,M4,Z4', 電動: 'i3,i4,i5,i7,iX,iX1,iX2,iX3' }],
+    ['Audi', '奧迪', { 休旅: 'Q2,Q3,Q5,Q7,Q8', 轎車掀背: 'A1,A3,A4,A5,A6,A7,A8,TT', 電動: 'e-tron,Q4 e-tron' }],
+    ['Volkswagen', '福斯', { 休旅: 'Tiguan,T-Cross,T-Roc,Touran,Touareg,Caddy,Sharan,Tayron', 轎車掀背: 'Golf,Polo,Passat,Arteon,Beetle,Scirocco', 電動: 'ID.4,ID.5,ID.Buzz' }],
+    ['Skoda', '斯柯達', { 休旅: 'Kodiaq,Karoq,Kamiq,Yeti', 轎車掀背: 'Octavia,Superb,Fabia,Scala,Rapid', 電動: 'Enyaq' }],
+    ['Volvo', '富豪', { 休旅: 'XC40,XC60,XC90', 轎車掀背: 'S60,S90,V40,V60,V90', 電動: 'EX30,EX40,EC40,EX90' }],
+    ['Subaru', '速霸陸', { 休旅: 'Forester,XV,Crosstrek,Outback', 轎車掀背: 'Impreza,Levorg,WRX,Legacy,BRZ', 電動: 'Solterra' }],
+    ['Suzuki', '鈴木', { 休旅: 'Vitara,Jimny,S-Cross,SX4,Grand Vitara,Carry,Ertiga', 轎車掀背: 'Swift,Ignis,Baleno,Alto' }],
+    ['Luxgen', '納智捷', { 休旅: 'U6,U5,URX,U7,M7,V7', 轎車掀背: 'S3,S5', 電動: 'n7' }],
+    ['Tesla', '特斯拉', { 電動: 'Model Y,Model 3,Model X,Model S' }],
+    ['MG', '名爵', { 休旅: 'HS,ZS,G50 Plus', 電動: 'MG4' }],
+    ['Peugeot', '寶獅', { 休旅: '2008,3008,5008,Rifter', 轎車掀背: '208,308,508' }],
+    ['Mini', '迷你', { 休旅: 'Countryman', 轎車掀背: 'Cooper,Clubman,Hatch' }],
+    ['Porsche', '保時捷', { 休旅: 'Macan,Cayenne', 轎車掀背: 'Panamera,718,911,Boxster,Cayman', 電動: 'Taycan' }],
+    ['Land Rover', '荒原路華', { 休旅: 'Range Rover Evoque,Discovery Sport,Range Rover Sport,Range Rover Velar,Defender,Discovery,Range Rover' }],
+    ['Infiniti', '英菲尼迪', { 休旅: 'QX30,QX50,QX60,QX70,FX', 轎車掀背: 'Q30,Q50,Q60,G' }],
+    ['Jaguar', '捷豹', { 休旅: 'F-Pace,E-Pace', 轎車掀背: 'XE,XF,XJ,F-Type', 電動: 'I-Pace' }],
+    ['Maserati', '瑪莎拉蒂', { 休旅: 'Levante,Grecale', 轎車掀背: 'Ghibli,Quattroporte,GranTurismo' }],
+    ['Citroen', '雪鐵龍', { 休旅: 'C3 Aircross,C5 Aircross,Berlingo', 轎車掀背: 'C3,C4' }],
+    ['CMC', '中華', { 休旅: 'J-Space,Zinger,Veryca,Delica' }],
+    ['Foxtron', '鴻華', { 電動: 'Bria' }],
+  ].map(([k, n, g]) => ({ k, n, g: Object.fromEntries(Object.entries(g).map(([x, v]) => [x, v.split(',')])) }));
+  const sq = t => norm(String(t)).replace(/\s/g, '');
+  const learned = load('cp_learn', {});
+  const brand = k => CAT.find(b => b.k === k);
+  const models = b => [...Object.values(b.g).flat(), ...(learned[b.k] || [])];
+  // 取最長相符：Yaris Cross 不會被算成 Yaris
+  function modelOf(b, full) {
+    const t = sq(full), p = sq(b.k);
+    if (!t.startsWith(p)) return '';
+    const r = t.slice(p.length);
+    return models(b).filter(m => { const x = sq(m); return r.startsWith(x) && !(/\d$/.test(x) && /^\d/.test(r.slice(x.length))) && !(/^[a-z]{1,2}$/.test(x) && /^[a-z]/.test(r.slice(x.length))); }).sort((a, c) => sq(c).length - sq(a).length)[0] || '';
+  }
+  const brandOfKey = key => CAT.find(b => sq(key).startsWith(sq(b.k)));
+  function pickOf(key) { const b = brandOfKey(key); return b ? { b: b.k, m: sq(key) === sq(b.k) ? '' : models(b).find(m => sq(b.k + m) === sq(key)) ?? null } : null; }
+  function learn(list) {
+    let ch = false;
+    for (const c of list) {
+      const b = c.model && brandOfKey(c.model);
+      if (!b || modelOf(b, c.model)) continue;
+      const n = clean(c.model.slice(b.k.length));
+      if (n && n.length < 25 && (learned[b.k] ||= []).length < 60) { learned[b.k].push(n); ch = true; }
+    }
+    if (ch) save('cp_learn', learned);
+  }
+  function go(key) { if (!key || A.busy) return; A.q.key = key; A.pick = ''; A.open = false; A.yx = 0; A.loc = ''; save('cp_q', A.q); return search(); }
+
   async function jwCars(key) {
-    const words = key.trim().split(/\s+/), kw = words.length > 1 ? words.slice(1).join(' ') : words[0];
+    const words = key.trim().split(/\s+/), kw0 = words.length > 1 ? words.slice(1).join(' ') : words[0], short = words.length > 1 && sq(kw0).length < 3, kw = short ? words[0] : kw0;
     const out = [];
     for (let p = 1; p <= 3; p++) {
       const u = new URL('p1_buy.php', JW);
@@ -341,7 +399,7 @@
         const raw = clean(el.querySelector('.title')?.textContent), t = clean(raw.replace(/^【.*?】/, ''));
         let y = parseInt(f['年份'], 10); if (y < 100) y += 2000;
         const p2 = parseFloat(f.p);
-        if (!id || !y || !(p2 > 0) || f['車輛狀態'] !== '在庫' || !hit(t, kw)) continue;
+        if (!id || !y || !(p2 > 0) || f['車輛狀態'] !== '在庫' || (short ? !new RegExp(sq(key) + '(?![a-z])').test(sq(t)) : !hit(t, kw))) continue;
         out.push({ id: 'jw' + id, src: '杰運', model: '', y, trim: t, p: p2, km: parseKm(f['里程數']), cc: t.match(/(?<![\d.])(\d\.\d)(?!\d)/)?.[1] || '', ad: '', strict: false, shop: true,
           loc: (raw.match(/^【杰運(.*?)】/) || [])[1] || '', img: JW + (el.querySelector('img')?.getAttribute('src') || ''), url: JW + 'p1_buy_detail.php?detail_PKey=' + id });
       }
@@ -355,16 +413,18 @@
     if (!key || A.busy) return;
     if (A.q.npKey !== key) { A.q.np = ''; A.q.npKey = key; save('cp_q', A.q); }
     A.busy = true; A.cars = []; A.limit = 60; A.msg = '查詢中…'; draw();
+    const pk = pickOf(key), pb = pk && brand(pk.b);
     const map = new Map(), warn = [];
     let total = 0;
     try {
       for (let p = 1; p <= 6; p++) {
         const l = await fetchCars(key, p);
         if (p === 1) total = l.total;
-        l.filter(c => hit(c.model + ' ' + c.trim, key)).forEach(c => map.set(c.id, c));
+        learn(l);
+        l.filter(c => (pk?.m ? modelOf(pb, c.model) === pk.m : pk?.m === '' ? sq(c.model).startsWith(sq(pk.b)) : hit(c.model + ' ' + c.trim, key))).forEach(c => map.set(c.id, c));
         A.msg = `8891 第 ${p} 頁，${map.size} 台`; status();
         if (!l.full || (total && p * 40 >= total)) break;
-        if (p === 6) warn.push(`8891 共 ${total} 台，只抓前 240 台；加年份可縮小`);
+        if (p === 6) warn.push(`8891 共 ${total} 台，只抓前 240 台`);
         await sleep(500);
       }
     } catch (e) { warn.push('8891 中斷：' + e.message); }
@@ -382,16 +442,19 @@
     }
     record(all);
     A.cars = all; A.busy = false;
-    A.msg = [all.length ? '' : '沒找到，換個寫法，例如 Nissan Kicks', ...warn].filter(Boolean).join('；');
+    A.msg = [all.length ? '' : '沒找到。按「選車款」→ 品牌 →「全部車款」看 8891 上有哪些', ...warn].filter(Boolean).join('；');
     draw();
   }
   const SORT = {
     best: ['推薦', c => c.lv * 1e3 + (c.med ? Math.max(c.diff, -.12) * 100 : 5) + (c.km ?? 1e5) / 2e4 - (c.strict ? 6 : 0)],
     p: ['價格低→高', c => c.p], km: ['里程少→多', c => c.km ?? 1e9], y: ['年份新→舊', c => -c.y], drop: ['降價多→少', c => change(c)], diff: ['低於行情', c => c.diff ?? 9],
   };
+  const ZONE = { 北部: '台北新北基隆桃園新竹宜蘭', 中部: '苗栗台中彰化南投雲林', 南部: '嘉義台南高雄屏東', 東部離島: '花蓮台東澎湖金門連江' };
+  const zone = l => { const x = (l || '').replace('臺', '台').replace(/濱江|北投|南港/, '台北').slice(0, 2); return Object.keys(ZONE).find(k => x && ZONE[k].includes(x)) || ''; };
+  const PR = [['不限', '', ''], ['20 萬下', '', 20], ['20–30', 20, 30], ['30–50', 30, 50], ['50–80', 50, 80], ['80–150', 80, 150], ['150 上', 150, '']];
   function shown() {
     const q = A.q;
-    return A.cars.filter(c => (!q.y || c.y >= +q.y) && (!q.p || c.p <= +q.p) && (!q.km || (c.km != null && c.km <= q.km * 1e4)) && (!q.strict || c.strict) && (!q.hideRed || c.lv < 2))
+    return A.cars.filter(c => (!A.yx || c.y === A.yx) && (!A.loc || zone(c.loc) === A.loc) && (!q.p1 || c.p >= +q.p1) && (!q.y || c.y >= +q.y) && (!q.p || c.p <= +q.p) && (!q.km || (c.km != null && c.km <= q.km * 1e4)) && (!q.strict || c.strict) && (!q.hideRed || c.lv < 2))
       .sort((a, b) => (SORT[q.sort] || SORT.best)[1](a) - (SORT[q.sort] || SORT.best)[1](b));
   }
   function depTable() {
@@ -439,6 +502,7 @@
   .v{padding:0 11px 8px;font-size:14px;flex:1}.v b{color:#fff;border-radius:5px;padding:2px 8px;margin-right:6px}.act{display:flex;border-top:1px solid #e6ebf0}.act>*{flex:1;border:0;background:none;font:inherit;color:#1d3f75;padding:11px 4px;cursor:pointer;text-align:center;text-decoration:none}.act>*+*{border-left:1px solid #e6ebf0}.act .on{background:#fff3d9;font-weight:700}
   .tw{overflow-x:auto;background:#fff;border-radius:10px}table{border-collapse:collapse}th,td{padding:9px 11px;border-bottom:1px solid #e6ebf0;text-align:left;vertical-align:top;min-width:172px;font-weight:400}th{position:sticky;left:0;min-width:76px;background:#f3f6f9;color:#52616f}td.best{background:#e7f5ec;font-weight:700}td img{width:150px;height:112px;object-fit:cover;border-radius:7px;display:block}
   .box{background:#fff;border-radius:10px;padding:13px 15px;margin-bottom:11px}.box h3{margin:0 0 7px;font-size:16px}.box p{margin:0 0 9px}li{margin-bottom:6px}ul{margin:0;padding-left:21px}.msg{padding:5px 2px 9px;color:#52616f}
+  .bg{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}.bg button,.mg button{font:inherit;color:inherit;background:#f3f6f9;border:1px solid #d5dde6;border-radius:9px;cursor:pointer;min-height:58px;padding:6px}.bg b{display:block}.bg span{font-size:12px;color:#52616f}.mg{display:grid;grid-template-columns:repeat(auto-fill,minmax(106px,1fr));gap:8px;margin:4px 0 12px}.mg button{min-height:46px}.hs{display:flex;gap:7px;overflow-x:auto;margin:0 -12px 8px;padding:0 12px;scrollbar-width:none}.hs::-webkit-scrollbar{display:none}.hs .b{flex:none;min-height:38px;border-radius:19px}.b.on{background:#dfe9f7;border-color:#1d3f75;font-weight:700}
   table.d th,table.d td{min-width:84px}summary{cursor:pointer}
   </style><button class="open">選車</button><div class="app" hidden><nav></nav><main><div class="in"></div></main></div>`;
   const el = s => R.querySelector(s), app = el('.app'), view = el('.in');
@@ -451,7 +515,30 @@
       <div class="v"><b style="background:${c.med || c.lv ? col : '#6b7680'}">${c.med || c.lv ? t : '無行情'}</b>${esc(mkt(c))}${c.flags?.length ? `<div class="s">${esc(c.flags.join('；'))}</div>` : ''}</div>
       <div class="act"><button data-fav="${esc(c.id)}" class="${A.fav[c.id] ? 'on' : ''}">${A.fav[c.id] ? '★ 已收藏' : '☆ 收藏'}</button><button data-ai="${esc(c.id)}">Claude 分析</button></div></div>`;
   }
+  function picker() {
+    const b = A.pick && brand(A.pick);
+    const w = A.watch.length ? `<div class="s">追蹤中</div><div class="r">${A.watch.map((x, i) => `<span class="chip"><button data-w="${i}">${esc(x)}</button><button data-wx="${i}" aria-label="移除 ${esc(x)}">✕</button></span>`).join('')}</div>` : '';
+    if (!b) return `<div class="box">${w}<div class="s">選品牌</div><div class="bg">${CAT.map(x => `<button data-bk="${esc(x.k)}"><b>${esc(x.n)}</b><span>${esc(x.k)}</span></button>`).join('')}</div></div>`;
+    const g = { ...b.g, ...(learned[b.k]?.length ? { 其他: learned[b.k] } : {}) };
+    return `<div class="box"><div class="r"><button class="b" data-a="unbrand">‹ 品牌</button><b class="g">${esc(b.n)} ${esc(b.k)}</b><button class="b pri" data-go="${esc(b.k)}">全部車款</button></div>${Object.entries(g).map(([t, l]) => `<div class="s">${esc(t)}</div><div class="mg">${l.map(m => `<button data-go="${esc(b.k + ' ' + m)}">${esc(m)}</button>`).join('')}</div>`).join('')}</div>`;
+  }
+  function chips() {
+    const box = R.getElementById('chips'), q = A.q;
+    if (!box) return;
+    if (!A.cars.length) { box.innerHTML = ''; return; }
+    const cnt = f => A.cars.reduce((o, c) => { const k = f(c); if (k) o[k] = (o[k] || 0) + 1; return o; }, {});
+    const pk = pickOf(clean(q.key)), bar = h => `<div class="hs">${h}</div>`;
+    const ms = pk?.m === '' ? cnt(c => c.model && modelOf(brand(pk.b), c.model)) : {}, ys = cnt(c => c.y), zs = cnt(c => zone(c.loc));
+    box.innerHTML = (Object.keys(ms).length ? bar(Object.entries(ms).sort((a, b) => b[1] - a[1]).map(([m, n]) => `<button class="b" data-go="${esc(pk.b + ' ' + m)}">${esc(m)} ${n}</button>`).join('')) : '')
+      + bar(PR.map(([t, x, y], i) => `<button class="b ${String(q.p1 ?? '') === String(x) && String(q.p ?? '') === String(y) ? 'on' : ''}" data-pr="${i}">${t}</button>`).join(''))
+      + bar(`<button class="b ${A.yx ? '' : 'on'}" data-yx="0">全部年份</button>` + Object.keys(ys).sort().reverse().map(y => `<button class="b ${A.yx === +y ? 'on' : ''}" data-yx="${y}">${y}（${ys[y]}）</button>`).join(''))
+      + bar(`<button class="b ${A.loc ? '' : 'on'}" data-lo="">全台</button>` + Object.keys(ZONE).filter(z => zs[z]).map(z => `<button class="b ${A.loc === z ? 'on' : ''}" data-lo="${z}">${z}（${zs[z]}）</button>`).join(''));
+  }
   function results() {
+    if (A.open) return;
+    const keep = [...R.querySelectorAll('.hs')].map(x => x.scrollLeft);
+    chips();
+    R.querySelectorAll('.hs').forEach((x, i) => { x.scrollLeft = keep[i] || 0; });
     const l = shown(), red = A.cars.filter(c => c.lv === 2).length;
     const box = R.getElementById('res');
     if (box) box.innerHTML = `<div class="msg" id="msg">${A.cars.length ? `符合 ${l.length}／${A.cars.length} 台，高風險 ${red} 台${A.q.hideRed && red ? '（已隱藏）' : ''}。` : ''}${esc(A.msg)}</div>${depTable()}
@@ -460,11 +547,13 @@
   const status = () => { const m = R.getElementById('msg'); if (m) m.textContent = A.msg; };
   const VIEW = {
     find() {
-      const q = A.q;
-      view.innerHTML = `<div class="r"><input class="g" data-q="key" enterkeyhint="search" placeholder="廠牌 車款，例 Nissan Kicks" value="${esc(q.key)}"><button class="b pri" data-a="go" ${A.busy ? 'disabled' : ''}>找車</button></div>
-        <div class="r">${A.watch.map((w, i) => `<span class="chip"><button data-w="${i}">${esc(w)}</button><button data-wx="${i}" aria-label="移除 ${esc(w)}">✕</button></span>`).join('')}${q.key && !A.watch.includes(clean(q.key)) ? '<button class="b" data-a="watch">＋追蹤這款</button>' : ''}</div>
-        <div class="r"><input class="n" type="number" inputmode="numeric" data-q="p" placeholder="最高 萬" value="${esc(q.p)}"><input class="n" type="number" inputmode="numeric" data-q="y" placeholder="最舊 年份" value="${esc(q.y)}"><input class="n" type="number" inputmode="decimal" data-q="km" placeholder="最多 萬km" value="${esc(q.km)}"><input class="n" type="number" inputmode="decimal" data-q="np" placeholder="新車價 萬" value="${esc(q.np || '')}"><select data-q="sort" aria-label="排序">${Object.entries(SORT).map(([k, v]) => `<option value="${k}" ${q.sort === k ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></div>
-        <div class="r"><label><input type="checkbox" data-q="hideRed" ${q.hideRed ? 'checked' : ''}>隱藏高風險</label><label><input type="checkbox" data-q="strict" ${q.strict ? 'checked' : ''}>只看 8891 嚴選</label><label><input type="checkbox" data-q="jw" ${q.jw ? 'checked' : ''}>含杰運</label>${q.key ? '<button class="b" data-a="newcar">該買新車還是中古？</button>' : ''}</div><div id="res"></div>`;
+      const q = A.q, key = clean(q.key), pk = key ? pickOf(key) : null;
+      if (A.open == null) A.open = !A.cars.length && !A.busy;
+      view.innerHTML = `<div class="r"><button class="b ${A.open ? 'on' : 'pri'}" data-a="brands">${A.open ? '收起' : '選車款'}</button><input class="g" data-q="key" enterkeyhint="search" placeholder="或打字，例 Nissan Kicks" value="${esc(q.key)}"><button class="b pri" data-a="go" ${A.busy ? 'disabled' : ''}>找</button></div>
+        ${A.open ? picker() : `${pk ? `<div class="r"><button class="b" data-bk="${esc(pk.b)}">${esc(brand(pk.b).n)} ${esc(pk.b)}</button>${pk.m ? `<b>›　${esc(pk.m)}</b>` : ''}${A.watch.includes(key) ? '' : '<button class="b" data-a="watch">＋追蹤</button>'}</div>` : key && !A.watch.includes(key) ? '<div class="r"><button class="b" data-a="watch">＋追蹤這款</button></div>' : ''}<div id="chips"></div>
+        <div class="r"><select class="g" data-q="sort" aria-label="排序">${Object.entries(SORT).map(([k, v]) => `<option value="${k}" ${q.sort === k ? 'selected' : ''}>${v[0]}</option>`).join('')}</select><button class="b" data-a="filt">篩選 ${A.filt ? '▲' : '▼'}</button></div>
+        ${A.filt ? `<div class="box"><div class="r"><input class="n" type="number" inputmode="numeric" data-q="y" placeholder="最舊 年份" value="${esc(q.y)}"><input class="n" type="number" inputmode="decimal" data-q="km" placeholder="最多 萬km" value="${esc(q.km)}"><input class="n" type="number" inputmode="decimal" data-q="np" placeholder="新車價 萬" value="${esc(q.np || '')}"></div>
+        <div class="r"><label><input type="checkbox" data-q="hideRed" ${q.hideRed ? 'checked' : ''}>隱藏高風險</label><label><input type="checkbox" data-q="strict" ${q.strict ? 'checked' : ''}>只看 8891 嚴選</label><label><input type="checkbox" data-q="jw" ${q.jw ? 'checked' : ''}>含杰運（重找才生效）</label></div>${key ? '<button class="b" data-a="newcar">該買新車還是中古？</button>' : ''}</div>` : ''}`}<div id="res"></div>`;
       results();
     },
     fav() {
@@ -516,13 +605,18 @@
     if (k === 'np') A.q.npKey = clean(A.q.key);
     if (k !== 'key' && k !== 'jw') results();
   });
-  R.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.target.dataset?.q === 'key') search(); e.stopPropagation(); });
+  R.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing && e.target.dataset?.q === 'key') { e.target.blur(); go(clean(A.q.key)); } e.stopPropagation(); });
   R.addEventListener('click', async e => {
     const b = e.target.closest('button');
     if (!b) return;
     const d = b.dataset;
     if (d.t) { A.tab = d.t; draw(); el('main').scrollTop = 0; return; }
-    if (d.w) { A.q.key = A.watch[+d.w]; save('cp_q', A.q); return search(); }
+    if (d.w) return go(A.watch[+d.w]);
+    if (d.go) return go(d.go);
+    if (d.bk) { A.pick = d.bk; A.open = true; draw(); el('main').scrollTop = 0; return; }
+    if (d.pr) { const [, x, y] = PR[+d.pr]; A.q.p1 = x; A.q.p = y; save('cp_q', A.q); return results(); }
+    if (d.yx != null) { A.yx = +d.yx; return results(); }
+    if (d.lo != null) { A.loc = d.lo; return results(); }
     if (d.wx) { A.watch.splice(+d.wx, 1); save('cp_watch', A.watch); return draw(); }
     if (d.fav) {
       if (A.fav[d.fav]) delete A.fav[d.fav];
@@ -535,7 +629,10 @@
     const key = clean(A.q.key);
     switch (d.a) {
       case 'close': return toggle(false);
-      case 'go': return search();
+      case 'go': return go(key);
+      case 'brands': A.open = !A.open; A.pick = ''; return draw();
+      case 'unbrand': A.pick = ''; return draw();
+      case 'filt': A.filt = !A.filt; return draw();
       case 'more': A.limit += 60; return results();
       case 'watch': if (key) A.watch.push(key); save('cp_watch', A.watch); return draw();
       case 'newcar': return claude(`我在考慮 ${key}，請上網查台灣目前資料後回答，繁中、直接給數字、附來源：\n1. 新車目前各等級售價、實際成交折扣、有沒有快改款\n2. 1 年／3 年／5 年中古行情和折舊率\n3. 同預算下新車和中古持有 5 年總成本比較（折舊、稅金、保養、保固外維修）\n4. 這款通病與召回\n5. 結論：買新車、買幾年中古，還是換別款（列 2 款）`);
