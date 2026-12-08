@@ -24,6 +24,8 @@ dl{display:grid;grid-template-columns:72px 1fr;gap:5px 10px;margin:10px 0}dt{col
 .dash{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));gap:12px}.dash .box{margin:0}.hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px}.hd h3{font-size:16px}.lk{border:0;background:none;color:#0d5c8c;padding:8px 0 8px 14px;cursor:pointer}.airt{display:flex;align-items:center;gap:13px;border-radius:12px;padding:11px 15px;border:0;width:100%;text-align:left;cursor:pointer}.airt b{font-size:38px;line-height:1}
 .chips{display:flex;flex-wrap:wrap;gap:7px}.rank{display:flex;gap:13px;align-items:center;padding:11px 2px;border-bottom:1px solid #e8edea}.rank:last-child{border:0}.rank>b{font-size:24px;min-width:72px;font-variant-numeric:tabular-nums}.rank.top>b{color:#0c6b4a}.late{color:#ad2b1c;font-weight:700}.soon{color:#8a5a00;font-weight:700}.ck{width:26px;height:26px;min-height:0;flex:none}.row .g{min-width:0;overflow-wrap:anywhere}.x{border:0;background:none;color:#a33;min-width:40px;min-height:40px;cursor:pointer}
 .dep{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin:6px 0 4px}.dep th{font-weight:400;color:var(--mut);font-size:14px;text-align:left}.dep td,.dep th{padding:6px 4px;border-bottom:1px solid #e8edea;white-space:nowrap}.dep td:last-child{width:44%}.bar{position:relative;background:#e4ebe8;border-radius:5px;height:25px;min-width:90px;overflow:hidden}.bar i{position:absolute;inset:0 auto 0 0;background:#7fc7a8}.bar b{position:relative;padding-left:8px;line-height:25px;font-size:14px}.np{display:flex;flex-wrap:wrap;gap:7px;margin:6px 0 10px}.np span{background:#eef2f0;border-radius:8px;padding:4px 10px}
+.air2{display:grid;gap:14px}@media(min-width:800px){.air2{grid-template-columns:1.6fr 1fr}}.ah{padding:9px 16px;margin-bottom:8px;gap:14px;flex-wrap:nowrap}.ah .n{font-size:44px}.ah h1{font-size:19px}.ah .g{font-size:14px;min-height:64px;display:flex;flex-direction:column;justify-content:center}.ab{margin-bottom:8px;flex-wrap:nowrap;overflow-x:auto}.ab .b{padding:0 12px}
+svg.tw{width:100%;height:min(62vh,680px);display:block;background:#dce8ee;border-radius:12px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}svg.tw path,svg.tw rect{vector-effect:non-scaling-stroke}svg.tw [data-town]{stroke:rgba(255,255,255,.75);stroke-width:.6;cursor:pointer}svg.tw .edge{fill:none;stroke:#3d5950;stroke-width:1.2;pointer-events:none}svg.tw .pick{fill:none;stroke:#17231f;stroke-width:3;pointer-events:none}svg.tw rect{fill:#cfdfe7;stroke:#9db3bd}svg.tw .ins{cursor:pointer}svg.tw text{text-anchor:middle;pointer-events:none;fill:#17231f;paint-order:stroke;stroke:rgba(255,255,255,.9);stroke-linejoin:round}.rb{width:100%;border:0;border-bottom:1px solid #e8edea;background:none;min-height:44px;text-align:left;cursor:pointer}
 </style></head><body><main><div class="in" id="v"></div></main><nav id="nav"></nav>
 <script>
 'use strict';
@@ -35,9 +37,9 @@ const http=u=>/^https?:\/\//.test(u)?u:'#';
 let tab='home';
 
 /* ===== 空汙 ===== */
-const LV=[[12.4,'良好','#8ed69a'],[30.4,'普通','#ffe169'],[50.4,'敏感族群注意','#ffb056'],[125.4,'不健康','#f2736b'],[1e9,'非常不健康','#b98ad0']];
+const LV=[[6.4,'良好','#b9e7bf','≤6'],[12.4,'良好','#7fcf8d','12'],[20.4,'普通','#fff0a6','20'],[30.4,'普通','#ffd545','30'],[50.4,'敏感族群注意','#ffa64d','50'],[125.4,'不健康','#f2736b','125'],[1e9,'非常不健康','#b98ad0','>125']];
 const lv=v=>v==null?[0,'無資料','#cfd8d4']:LV.find(l=>v<=l[0]);
-const air={...{county:'台中市',home:'沙鹿區',near:true},...load('air',{})};let topo=null,sum=load('sum',{}),sel='',err='',busy=false,wx=load('wx',null);
+const air={...{county:'台中市',home:'沙鹿區',near:true},...load('air',{})};let topo=null,sum=load('sum',{}),sel='',vw='',all={at:load('allAt',0),done:0,tot:0},err='',busy=false,wx=load('wx',null);
 const rings=t=>{ // 解 TopoJSON
   const {scale:[sx,sy],translate:[tx,ty]}=topo.transform,cache=topo._c||=[];
   const arc=i=>{const k=i<0?~i:i;if(!cache[k]){let x=0,y=0;cache[k]=topo.arcs[k].map(p=>{x+=p[0];y+=p[1];return[x*sx+tx,y*sy+ty]})}return i<0?[...cache[k]].reverse():cache[k]};
@@ -46,61 +48,106 @@ const rings=t=>{ // 解 TopoJSON
 };
 const inR=(x,y,r)=>{let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const[a,b]=r[i],[p,q]=r[j];if((b>y)!==(q>y)&&x<(p-a)*(y-b)/(q-b)+a)c=!c}return c};
 function cent(r){let a=0,x=0,y=0;for(let i=0,j=r.length-1;i<r.length;j=i++){const f=r[j][0]*r[i][1]-r[i][0]*r[j][1];a+=f;x+=(r[j][0]+r[i][0])*f;y+=(r[j][1]+r[i][1])*f}return[x/(3*a),y/(3*a),Math.abs(a/2)]}
-function towns(){
-  const k=air.county;topo._t||={};if(topo._t[k])return topo._t[k];
-  return topo._t[k]=topo.objects.towns.geometries.filter(g=>g.properties.COUNTYNAME.replace('臺','台')===k&&g.arcs).map(g=>{
-    const polys=rings(g),all=polys.map(p=>cent(p[0])).sort((a,b)=>b[2]-a[2]),pts=polys.flatMap(p=>p[0]),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
-    return{n:g.properties.TOWNNAME,polys,c:all[0],bb:[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]}});
+const cty=n=>n.replace('臺','台');
+function towns(k=air.county){
+  topo._t||={};if(topo._t[k])return topo._t[k];
+  return topo._t[k]=topo.objects.towns.geometries.filter(g=>cty(g.properties.COUNTYNAME)===k&&g.arcs).map(g=>{
+    const polys=rings(g).filter(p=>{const[x,y]=p[0][0];return x>118&&x<122.3&&y>21.7&&y<26.6});if(!polys.length)return null; // 東沙、南沙、釣魚台不畫
+    const all=polys.map(p=>cent(p[0])).sort((a,b)=>b[2]-a[2]),pts=polys.flatMap(p=>p[0]),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
+    return{k,n:g.properties.TOWNNAME,polys,c:all[0],bb:[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]}}).filter(Boolean);
 }
+const ctys=()=>topo._cs||=[...new Set(topo.objects.towns.geometries.map(g=>cty(g.properties.COUNTYNAME)))];
 const hit=(t,x,y)=>x>=t.bb[0]&&x<=t.bb[2]&&y>=t.bb[1]&&y<=t.bb[3]&&t.polys.some(p=>inR(x,y,p[0])&&!p.slice(1).some(h=>inR(x,y,h)));
 const API='https://sta.colife.org.tw/STA_AirQuality_EPAIoT/v1.0/Things';
 async function page(city,skip){
-  const p=new URLSearchParams({$filter:`properties/city eq '${city}'`,$select:'properties',$expand:"Locations($select=location),Datastreams($filter=name eq 'PM2.5';$select=name;$expand=Observations($orderby=phenomenonTime desc;$top=1;$select=result,phenomenonTime))",$count:'true',$top:'1000',$skip:String(skip)});
+  const p=new URLSearchParams({...(city?{$filter:`properties/city eq '${city}'`}:{}),$select:'@iot.id',$expand:"Locations($select=location),Datastreams($filter=name eq 'PM2.5';$select=name;$expand=Observations($orderby=phenomenonTime desc;$top=1;$select=result,phenomenonTime))",$count:'true',$top:'1000',$skip:String(skip)});
   const r=await fetch(API+'?'+p.toString().replace(/\+/g,'%20'),{signal:AbortSignal.timeout(45000)});if(!r.ok)throw Error('HTTP '+r.status);return r.json();
 }
-async function getAir(){
+// 感測器歸到行政區；seen 防分頁重複
+function put(v,ks,by,seen){
+  for(const x of v){const o=x.Datastreams?.[0]?.Observations?.[0],c=x.Locations?.[0]?.location?.coordinates,t=o&&Date.parse(o.phenomenonTime),val=+o?.result;
+    if(!c||seen.has(x['@iot.id'])||!(Date.now()-t<36e5)||o.result==null||!(val>=0&&val<500))continue;seen.add(x['@iot.id']);
+    for(const k of ks){const w=towns(k).find(w=>hit(w,c[0],c[1]));if(w){const b=by[k]||={at:0,n:0,t:{}};(b.t[w.n]||=[]).push(val);b.n++;b.at=Math.max(b.at,t);break}}}
+}
+const sumUp=b=>({at:b.at,n:b.n,t:Object.fromEntries(Object.entries(b.t).map(([w,a])=>{const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return[w,{v:Math.round(s.length%2?s[m]:(s[m-1]+s[m])/2),n:s.length,hi:Math.round(s[Math.floor((s.length-1)*.9)])}]}))});
+const getTopo=async()=>topo||=await fetch('https://cdn.jsdelivr.net/npm/taiwan-atlas/towns-10t.json').then(r=>{if(!r.ok)throw Error('地圖下載失敗');return r.json()});
+const why=e=>e.name==='TimeoutError'?'資料站太慢，逾時了':e.message==='Failed to fetch'?'連不上資料站':e.message;
+async function getAir(force){
   if(busy)return;busy=true;err='';draw('air');const k=air.county;
   try{
-    topo||=await fetch('https://cdn.jsdelivr.net/npm/taiwan-atlas/towns-10t.json').then(r=>{if(!r.ok)throw Error('地圖下載失敗');return r.json()});
-    draw('air');getWx();
-    const city=k.replace(/^台(?=[北中南東])/,'臺'),a=await page(city,0),tot=a['@iot.count']||0,more=[];
-    for(let s=1000;s<Math.min(tot,4000);s+=1000)more.push(page(city,s));
-    const v=[a,...await Promise.all(more)].flatMap(x=>x.value||[]),ts=towns(),by={};let n=0,last=0;
-    for(const x of v){const o=x.Datastreams?.[0]?.Observations?.[0],c=x.Locations?.[0]?.location?.coordinates,t=o&&Date.parse(o.phenomenonTime),val=+o?.result;
-      if(!c||!(Date.now()-t<36e5)||o.result==null||!(val>=0&&val<500))continue;
-      const w=ts.find(w=>hit(w,c[0],c[1]));if(w){(by[w.n]||=[]).push(val);n++;last=Math.max(last,t)}}
-    if(!n)throw Error('這個縣市目前沒有即時感測資料');
-    const out={};for(const w in by){const s=by[w].sort((x,y)=>x-y),m=s.length>>1;out[w]={v:Math.round(s.length%2?s[m]:(s[m-1]+s[m])/2),n:s.length,hi:Math.round(s[Math.floor((s.length-1)*.9)])}}
-    sum[k]={at:last,n,t:out};save('sum',sum);
-  }catch(e){err=e.name==='TimeoutError'?'資料站太慢，逾時了':e.message==='Failed to fetch'?'連不上資料站':e.message}
+    await getTopo();draw('air');getWx();
+    if(force||!(Date.now()-(sum[k]?.at||0)<15*6e4)){
+      const city=k.replace(/^台(?=[北中南東])/,'臺'),a=await page(city,0),tot=a['@iot.count']||0,more=[],by={},seen=new Set();
+      for(let n=1000;n<Math.min(tot,4000);n+=1000)more.push(page(city,n));
+      [a,...await Promise.all(more)].forEach(x=>put(x.value||[],[k],by,seen));
+      if(by[k]){sum[k]=sumUp(by[k]);save('sum',sum)}else err=k+'目前沒有即時資料';
+    }
+  }catch(e){err=why(e)}
+  if(topo&&tab==='air'&&(force||!(Date.now()-all.at<15*6e4)))await getAll();
   busy=false;draw('air');
 }
-async function getWx(){
-  const t=topo&&towns().find(x=>x.n===air.home)||topo&&towns()[0];if(!t)return;
+// 全台約 1.1 萬個感測器，分批抓、邊抓邊上色
+async function getAll(){
+  const by={},seen=new Set(),ks=ctys();let bad=0;all.done=0;all.tot=11;
+  const got=async n=>{let a;try{a=await page('',n)}catch{try{a=await page('',n)}catch(e){bad++;err=why(e)}}
+    all.done++;if(a){put(a.value||[],ks,by,seen);if(a['@iot.count'])all.tot=Math.ceil(a['@iot.count']/1000);
+    for(const k in by)if(!sum[k]||Date.now()-sum[k].at>36e5||sum[k].part){sum[k]=sumUp(by[k]);sum[k].part=1}}draw('air')};
+  await got(0);if(bad)return;
+  const q=[];for(let i=1;i<all.tot;i++)q.push(i*1000);
+  await Promise.all([1,2,3,4].map(async()=>{while(q.length)await got(q.shift())}));
+  if(!bad){for(const k of ks)if(by[k])sum[k]=sumUp(by[k]);else delete sum[k];all.at=Date.now();save('allAt',all.at)}else err=`有 ${bad} 批沒抓到，部分地區可能不準`;
+  for(const k in sum)delete sum[k].part;save('sum',sum);
+}
+const wxT={};
+async function getWx(k=air.county,n=air.home){
+  const t=topo&&(towns(k).find(x=>x.n===n)||towns(k)[0]);if(!t)return;const key=k+'|'+n;if(Date.now()-(wxT[key]?.at||0)<18e5)return;
   try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${t.c[1].toFixed(3)}&longitude=${t.c[0].toFixed(3)}&current=temperature_2m&hourly=precipitation_probability,wind_gusts_10m&forecast_hours=12&wind_speed_unit=ms&timezone=Asia%2FTaipei`).then(r=>{if(!r.ok)throw 0;return r.json()});
     const top=a=>{let i=0;a.forEach((x,j)=>{if(x>a[i])i=j});return[a[i],r.hourly.time[i].slice(11,16)]};
-    wx={at:Date.now(),home:air.home,t:Math.round(r.current.temperature_2m),rain:top(r.hourly.precipitation_probability),gust:top(r.hourly.wind_gusts_10m)};save('wx',wx);draw('air')}catch{}
+    const w=wxT[key]={at:Date.now(),home:n,k,t:Math.round(r.current.temperature_2m),rain:top(r.hourly.precipitation_probability),gust:top(r.hourly.wind_gusts_10m)};if(k===air.county&&n===air.home){wx=w;save('wx',wx)}draw('air')}catch{}
 }
-function map(){
-  if(!topo)return'<div class="box s">地圖載入中…</div>';
-  const ts=towns(),d=sum[air.county]?.t||{},h=ts.find(t=>t.n===air.home),kx=Math.cos((h||ts[0]).c[1]*Math.PI/180);
-  const near=air.near&&h?ts.filter(t=>Math.hypot((t.c[0]-h.c[0])*kx,t.c[1]-h.c[1])*111<13):ts;
-  const K=1000,X=x=>x*kx*K,Y=y=>-y*K,bb=[Math.min(...near.map(t=>X(t.bb[0]))),Math.min(...near.map(t=>Y(t.bb[3]))),Math.max(...near.map(t=>X(t.bb[2]))),Math.max(...near.map(t=>Y(t.bb[1])))];
-  const W=bb[2]-bb[0],H=bb[3]-bb[1],m=Math.max(W,H)*.03,u=Math.max(W,H*.95);
-  const path=t=>t.polys.map(p=>p.map(r=>'M'+r.map(q=>(X(q[0])-bb[0]).toFixed(2)+' '+(Y(q[1])-bb[1]).toFixed(2)).join('L')+'Z').join('')).join('');
-  return`<svg class="map" viewBox="${-m} ${-m} ${W+2*m} ${H+2*m}" role="img" aria-label="${esc(air.county)} PM2.5 著色圖">${[...ts].sort((a,b)=>(a.n===sel)-(b.n===sel)).map(t=>`<path d="${path(t)}" fill-rule="evenodd" fill="${lv(d[t.n]?.v)[2]}" stroke-width="${u/(t.n===sel?130:260)}" class="${t.n===sel?'sel':''}" data-town="${esc(t.n)}"><title>${esc(t.n)} ${d[t.n]?.v??'無資料'}</title></path>`).join('')}
-  ${near.map(t=>{const x=X(t.c[0])-bb[0],y=Y(t.c[1])-bb[1],wide=(X(t.bb[2])-X(t.bb[0]))/u,f=u/(air.near?24:34);return wide<.05?'':`<text x="${x}" y="${y}" font-size="${f}" stroke-width="${f/5}" font-weight="700">${wide>.09?`<tspan font-size="${f*.72}" font-weight="400">${esc(t.n.replace(/[區鄉鎮市]$/,''))}</tspan><tspan x="${x}" dy="${f}">`:'<tspan>'}${d[t.n]?.v??'–'}</tspan></text>`}).join('')}</svg>`;
+/* 全台一張 SVG，只建一次；切換地區是改 viewBox */
+const KX=915.7,PX=x=>x*KX,PY=y=>-y*1000,TW=[PX(119.28),PY(25.36),PX(122.06),PY(21.86)];
+let mapEl=null,vbNow=null,vbRun=0;
+function buildMap(){
+  const d=t=>t.polys.map(p=>p.map(r=>'M'+r.map(q=>PX(q[0]).toFixed(1)+' '+PY(q[1]).toFixed(1)).join('L')+'Z').join('')).join('');
+  const use={};topo.objects.towns.geometries.forEach(g=>g.arcs?.flat(3).forEach(i=>(use[i<0?~i:i]||=new Set()).add(cty(g.properties.COUNTYNAME))));
+  const edge=Object.keys(use).filter(i=>use[i].size>1).map(i=>'M'+rings({type:'Polygon',arcs:[[+i]]})[0][0].map(q=>PX(q[0]).toFixed(1)+' '+PY(q[1]).toFixed(1)).join('L')).join('');
+  const inset=(k,lon,lat,bx,by,z)=>{const w=430,h=300,x=PX(bx),y=PY(by);return`<g class="ins" data-cty="${k}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="20"/><use href="#cg-${k}" transform="translate(${x+w/2} ${y+h/2}) scale(${z}) translate(${-PX(lon)} ${-PY(lat)})"/></g>`};
+  const el=document.createElement('div');
+  el.innerHTML=`<svg class="tw" aria-label="全台 PM2.5 地圖" role="img">${ctys().map(k=>`<g id="cg-${k}" data-cty="${k}">${towns(k).map(t=>t.n==='烏坵鄉'?'':`<path d="${d(t)}" fill-rule="evenodd" data-town="${esc(k+'|'+t.n)}"/>`).join('')}</g>`).join('')}<path class="edge" d="${edge}"/><path class="pick"/><g class="inss">${inset('連江縣',120.2,26.18,119.32,25.33,.45)}${inset('金門縣',118.36,24.45,119.32,24.99,.9)}</g><g class="lb"></g></svg>`;
+  mapEl=el.firstChild;mapEl._p=[...mapEl.querySelectorAll('[data-town]')];
+}
+function bbox(k){const t=towns(k).filter(t=>t.n!=='烏坵鄉'),b=[PX(Math.min(...t.map(t=>t.bb[0]))),PY(Math.max(...t.map(t=>t.bb[3]))),PX(Math.max(...t.map(t=>t.bb[2]))),PY(Math.min(...t.map(t=>t.bb[1])))],m=Math.max(b[2]-b[0],b[3]-b[1])*.05;return[b[0]-m,b[1]-m,b[2]+m,b[3]+m]}
+const stat=k=>{const a=Object.values(sum[k]?.t||{}).map(x=>x.v).sort((x,y)=>x-y);return a.length?a[a.length>>1]:null};
+function paint(){
+  const box=$('mp');if(!box)return;if(!topo){box.innerHTML='<div class="box s">'+(busy?'地圖載入中…':'地圖沒載到，按更新')+'</div>';return}
+  if(!mapEl)buildMap();if(!box.contains(mapEl))box.replaceChildren(mapEl);
+  let pick='';
+  for(const p of mapEl._p){const[k,n]=p.dataset.town.split('|');p.setAttribute('fill',lv(sum[k]?.t?.[n]?.v)[2]);p.style.opacity=vw&&k!==vw?.45:1;if(p.dataset.town===sel)pick=p.getAttribute('d')}
+  mapEl.querySelector('.pick').setAttribute('d',pick);mapEl.querySelector('.inss').style.display=vw?'none':'';
+  const b=vw?bbox(vw):TW,to=[b[0],b[1],b[2]-b[0],b[3]-b[1]],set=v=>mapEl.setAttribute('viewBox',v.join(' '));
+  if(vbNow?.join()!==to.join()){const from=vbNow,id=++vbRun,t0=performance.now();vbNow=to;
+    if(!from||matchMedia('(prefers-reduced-motion:reduce)').matches)set(to);
+    else{const step=n=>{if(id!==vbRun)return;const t=Math.min(1,Math.max(0,(n-t0)/260)),e=1-(1-t)**3;set(from.map((a,i)=>a+(to[i]-a)*e));if(t<1)requestAnimationFrame(step)};requestAnimationFrame(step);setTimeout(()=>{if(id===vbRun){vbRun++;set(to)}},400)}}
+  const z=Math.min(mapEl.clientWidth/to[2],mapEl.clientHeight/to[3])||1,f=13/z,placed=[];
+  const items=(vw?towns(vw).map(t=>({n:t.n.replace(/(.+)[區鄉鎮市]$/,(a,x)=>x.length>1?x:a),v:sum[vw]?.t?.[t.n]?.v,x:PX(t.c[0]),y:PY(t.c[1]),a:t.c[2]+(vw+'|'+t.n===sel?9:vw===air.county&&t.n===air.home?5:0)})):
+    ctys().map(k=>{if(k==='金門縣'||k==='連江縣')return{n:k.slice(0,2),v:stat(k),x:PX(119.32)+215,y:PY(k==='連江縣'?25.33:24.99)+(k==='連江縣'?215:215),a:9};const ts=towns(k),A=ts.reduce((s,t)=>s+t.c[2],0);return{n:k.slice(0,2)+(/^(嘉義|新竹)市/.test(k)?'市':''),v:stat(k),x:PX(ts.reduce((s,t)=>s+t.c[0]*t.c[2],0)/A),y:PY(ts.reduce((s,t)=>s+t.c[1]*t.c[2],0)/A),a:A+(k===air.county?5:0)}})).filter(i=>i.n!=='烏坵');
+  mapEl.querySelector('.lb').innerHTML=items.sort((a,b)=>b.a-a.a).map(i=>{const w=Math.max(i.n.length*13,20)/z/2+2/z,h=15/z;if(placed.some(q=>Math.abs(q.x-i.x)<q.w+w&&Math.abs(q.y-i.y)<q.h+h))return'';placed.push({x:i.x,y:i.y,w,h});return`<text x="${i.x}" y="${i.y-2/z}" font-size="${f}" stroke-width="${f/4.5}">${esc(i.n)}<tspan x="${i.x}" dy="${14/z}" font-weight="700" font-size="${f*1.15}">${i.v??'–'}</tspan></text>`}).join('');
 }
 const VIEW={
 air(){
-  const s=sum[air.county],d=s?.t||{},foc=sel||air.home,x=d[foc],L=lv(x?.v),list=Object.entries(d).sort((a,b)=>b[1].v-a[1].v),old=s&&Date.now()-s.at>72e5;
-  const w=wx&&wx.home===air.home&&Date.now()-wx.at<36e5*3?wx:null;
-  $('v').innerHTML=`<div class="hero" style="background:${L[2]}"><div class="n">${x?.v??'–'}</div><div><h1>${esc(foc)}　${L[1]}</h1><div>PM2.5 µg/m³${x?`，${x.n} 個感測器，偏高處 ${x.hi}`:''}</div><div style="font-size:14px">${busy?'更新中…':s?`${new Date(s.at).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})}${old?'（舊資料）':''}`:''} ${esc(err)}</div></div></div>
-  ${w?`<div class="wx"><div><span class="s">氣溫</span><b>${w.t}°</b></div><div class="${w.rain[0]>=50?'hot':''}"><span class="s">12 小時最高降雨</span><b>${w.rain[0]}%</b><span class="s">${w.rain[1]}</span></div><div class="${w.gust[0]>=10?'hot':''}"><span class="s">最大陣風預報</span><b>${w.gust[0].toFixed(0)} m/s</b><span class="s">${w.gust[1]}</span></div></div>`:''}
-  <div class="r" style="margin-bottom:10px"><button class="b ${air.near?'on':''}" data-a="near">${esc(air.home)}附近</button><button class="b ${air.near?'':'on'}" data-a="all">全${esc(air.county)}</button><button class="b" data-a="reload" ${busy?'disabled':''}>更新</button></div>
-  <div class="air"><div>${map()}<div class="lg">${LV.map((l,i)=>`<span style="background:${l[2]}">${['≤12','13–30','31–50','51–125','>125'][i]}</span>`).join('')}</div><div class="s">點區域看數字。環境部微型感測器近 1 小時中位數，和官方測站、AQI 會有差。</div></div>
-  <div><div class="box">${list.length?list.map(([n,q])=>`<div class="row"><span>${esc(n)}</span><span class="pill" style="background:${lv(q.v)[2]}">${q.v}</span></div>`).join(''):'<span class="s">還沒有資料</span>'}</div>
-  <div class="box f"><label>縣市<select id="cty">${topo?[...new Set(topo.objects.towns.geometries.map(g=>g.properties.COUNTYNAME.replace('臺','台')))].sort().map(c=>`<option ${c===air.county?'selected':''}>${esc(c)}</option>`).join(''):`<option>${esc(air.county)}</option>`}</select></label><label>我的區<select id="twn">${topo?towns().map(t=>`<option ${t.n===air.home?'selected':''}>${esc(t.n)}</option>`).join(''):`<option>${esc(air.home)}</option>`}</select></label></div></div></div>`;
+  const[fk,fn]=sel?sel.split('|'):vw?[vw,'']:[air.county,air.home],s=sum[fk],x=fn?s?.t?.[fn]:null,v=fn?x?.v:stat(fk),L=lv(v),old=s&&Date.now()-s.at>72e5,w=fn?wxT[fk+'|'+fn]||(wx&&wx.home===fn&&fk===air.county&&Date.now()-wx.at<108e5?wx:null):null;
+  const tl=Object.entries(s?.t||{}).sort((a,b)=>b[1].v-a[1].v),home=fk===air.county&&fn===air.home;
+  const rows=vw?Object.entries(sum[vw]?.t||{}).sort((a,b)=>b[1].v-a[1].v).map(([n,q])=>['town',vw+'|'+n,n,q.v]):topo?ctys().map(k=>['cty',k,k,stat(k)]).sort((a,b)=>(b[3]??-1)-(a[3]??-1)):[];
+  const sub=fn?x?`PM2.5，${x.n} 個感測器，偏高處 ${x.hi}`:'這區近 1 小時沒有感測資料':tl.length?`PM2.5 各區中位，最高 ${esc(tl[0][0])} ${tl[0][1].v}、最低 ${esc(tl.at(-1)[0])} ${tl.at(-1)[1].v}`:busy?'載入中…':'近 1 小時沒有感測資料';
+  if(!$('mp'))$('v').innerHTML='<div class="air2"><div><div id="ah"></div><div id="mp"></div><div id="am"></div></div><div id="al"></div></div>';
+  $('ah').innerHTML=`<div class="hero ah" style="background:${L[2]}"><div class="n">${v??'–'}</div><div class="g"><h1>${esc(fn?(fk===air.county?'':fk+' ')+fn:fk)}　${L[1]}</h1><div>${sub}</div></div></div>
+  <div class="r ab">${vw?'<button class="b p" data-a="tw">← 全台</button>':`<button class="b" data-cty="${esc(air.county)}">${esc(air.county)}</button>`}<button class="b" data-a="gohome">我家 ${esc(air.home)}</button>${fn&&!home?'<button class="b" data-a="sethome">設成我家</button>':`<button class="b" data-a="reload" ${busy?'disabled':''}>${busy?all.done&&all.done<all.tot?`${all.done}/${all.tot}`:'更新中':'更新'}</button>`}</div>`;
+  paint();
+  $('am').innerHTML=`<div class="lg">${LV.map(l=>`<span style="background:${l[2]}">${l[3]}</span>`).join('')}</div>${err?`<div class="al">${esc(err)}</div>`:''}
+  ${w?`<div class="wx"><div><span class="s">${esc(fn)}氣溫</span><b>${w.t}°</b></div><div class="${w.rain[0]>=50?'hot':''}"><span class="s">12 小時最高降雨</span><b>${w.rain[0]}%</b><span class="s">${w.rain[1]}</span></div><div class="${w.gust[0]>=10?'hot':''}"><span class="s">最大陣風預報</span><b>${w.gust[0].toFixed(0)} m/s</b><span class="s">${w.gust[1]}</span></div></div>`:''}
+  <div class="s" style="margin-bottom:12px">點縣市放大，再點區看細項。灰色是沒有感測器。${s?new Date(s.at).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})+(old?'（舊資料）':'')+'，':''}環境部微型感測器近 1 小時中位數，和官方 AQI 會有差。</div>`;
+  $('al').innerHTML=`<div class="box">${rows.map(([t,k,n,q])=>`<button class="row rb" data-${t}="${esc(k)}"><span>${esc(n)}</span><span class="pill" style="background:${lv(q)[2]}">${q??'–'}</span></button>`).join('')||'<span class="s">還沒有資料</span>'}</div>`;
 },
 car(){
   const q=load('carq','');
@@ -317,7 +364,9 @@ function nav(){$('nav').innerHTML=[['home','首頁'],['air','空汙'],['todo','�
 function draw(only){if(only&&only!==tab&&!(only==='air'&&tab==='home'))return;if(only&&tab==='home'&&document.activeElement?.matches('input,select'))return;nav();VIEW[tab]()}
 const keepT=()=>{save('tooth',tooth);draw()};
 document.addEventListener('click',async e=>{
-  const p=e.target.closest('[data-town]');if(p){sel=sel===p.dataset.town?'':p.dataset.town;return draw('air')}
+  const p=e.target.closest('[data-town],[data-cty]');if(p){const k=p.dataset.cty||p.dataset.town.split('|')[0];
+    if(p.dataset.town&&vw===k){sel=sel===p.dataset.town?'':p.dataset.town;if(sel)getWx(...sel.split('|'))}else{vw=k;sel=''}
+    draw('air');if(p.matches('.rb'))document.querySelector('main').scrollTop=0;return}
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.t){tab=d.t;draw();document.querySelector('main').scrollTop=0;if(tab==='air'||tab==='home')fresh();return}
   if(d.cp){try{await navigator.clipboard.writeText(d.cp);b.textContent='已複製'}catch{b.textContent=d.cp}return}
@@ -338,8 +387,10 @@ document.addEventListener('click',async e=>{
     case'madd':{const n=$('mn').value.trim();if(!n)return;mt[n]||={km:0,it:{}};mtc=n;save('mt',mt);return draw()}
     case'mk':(mt[mtc]||={km:0,it:{}}).km=+$('mk').value||0;save('mt',mt);return draw();
     case'ms':{const f=b.closest('[data-item]'),g=k=>f.querySelector(`[data-m=${k}]`).value;if(!g('d'))return;const o=mt[mtc]||={km:0,it:{}};o.it[f.dataset.item]={d:g('d'),k:+g('k')||0,mo:+g('mo')||12,km:+g('km')||0};o.km=Math.max(o.km||0,+g('k')||0);save('mt',mt);return draw()}
-    case'near':case'all':air.near=d.a==='near';save('air',air);return draw('air');
-    case'reload':return getAir();
+    case'tw':vw='';sel='';return draw('air');
+    case'gohome':vw=air.county;sel=air.county+'|'+air.home;getWx();return draw('air');
+    case'sethome':if(sel){[air.county,air.home]=sel.split('|');save('air',air);wx=wxT[sel]||null;save('wx',wx);draw('air');getAir()}return;
+    case'reload':return getAir(true);
     case'carq':save('carq',$('cq').value.trim());return draw('car');
     case'ap':{const v=$('ad').value;tooth.ap=v?{d:v,h:$('at').value,n:$('an').value.trim()}:null;return keepT()}
     case'apdone':tooth.log.unshift({d:tooth.ap.d,n:tooth.ap.n||'看診',c:''});if(/洗牙/.test(tooth.ap.n)&&tooth.ap.d>(tooth.last||''))tooth.last=tooth.ap.d;tooth.ap=null;return keepT();
@@ -354,12 +405,12 @@ document.addEventListener('change',e=>{
   if(e.target.id==='yl'){cards.yl=+e.target.value;save('cards',cards);return draw()}
   if(e.target.dataset?.done!=null)return doneTodo(+e.target.dataset.done);
   if(e.target.id==='tl'){tooth.last=e.target.value;keepT()}
-  if(e.target.id==='cty'){air.county=e.target.value;air.home=towns()[0]?.n||'';air.near=false;sel='';save('air',air);getAir()}
-  if(e.target.id==='twn'){air.home=e.target.value;sel='';save('air',air);draw('air');getWx()}
+
 });
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.target.id==='cq')document.querySelector('[data-a=carq]').click();if(e.key==='Enter'&&!e.isComposing&&e.target.id==='qt')document.querySelector('[data-a=qadd]').click()});
 document.addEventListener('toggle',e=>{const t=e.target;if(t.matches?.('.car')&&t.open)gallery(CARS[+t.dataset.i].q,t.querySelector('.gal'))},true);
-const fresh=()=>{if(!topo||!(Date.now()-(sum[air.county]?.at||0)<15*6e4))getAir()};
+const fresh=()=>{if(!topo||!(Date.now()-(sum[air.county]?.at||0)<15*6e4)||(tab==='air'&&!(Date.now()-all.at<15*6e4)))getAir()};
+addEventListener('resize',()=>{if(tab==='air')paint()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(tab==='air'||tab==='home'))fresh()});
 draw();fresh();
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
