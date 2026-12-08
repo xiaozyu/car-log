@@ -375,6 +375,7 @@ mt(){
 const RT='https://tdx.transportdata.tw/api/basic/v3/Rail/TRA/',tw=s=>s.replace(/臺/g,'台');
 let rail=load('rail',null),trMap=null,trBox=null,trErr='',trBusy=false,trLive=null,trTok=0,trAct='a',trDate='',trWin='now',trHop=true;
 const tr={a:'',b:'',his:[],...load('tr',{})},trDay={},trFare=load('trFare',{}),trRes={};
+if(tr.a)trAct='b';
 const REG={全台:[119.95,25.36,122.1,21.86],北:[120.8,25.35,122.05,24.4],中:[120.25,24.75,121.05,23.45],南:[119.95,23.6,121.05,22.2],東:[120.6,25.1,122.05,22.2]};
 const rbx=n=>{const b=REG[n];return[PX(b[0]),PY(b[1]),PX(b[2])-PX(b[0]),PY(b[3])-PY(b[1])]};
 const sn=id=>rail?.s[id]?.[0]||id,hm=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0'),dur=m=>(m>=60?Math.floor(m/60)+' 時 ':'')+(m%60?m%60+' 分':''),isToday=()=>trDate===ymd(new Date()),nowM=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
