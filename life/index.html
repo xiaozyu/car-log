@@ -423,7 +423,7 @@ async function trGo(force){
 function trSet(a,b){if(a===b)return;tr.a=a;tr.b=b;if(a&&b)tr.his=[[a,b],...tr.his.filter(h=>h.join()!==a+','+b)].slice(0,5);save('tr',tr);trGo()}
 function trPick(id){if(trAct==='a'){trAct='b';trSet(id,tr.b===id?'':tr.b)}else if(id!==tr.a)trSet(tr.a,id);if(!tr.a)trAct='a'}
 function route(a,b){ // 沿鐵路的最短路徑，只拿來畫線
-  const g=rail._g||Object.defineProperty(rail,'_g',{value:{},enumerable:false})._g;if(!Object.keys(g).length)for(const l of rail.l)for(let i=1;i<l.length;i++){const p=rail.s[l[i-1]],q=rail.s[l[i]];if(!p||!q)continue;const w=Math.hypot((p[1]-q[1])*.916,p[2]-q[2]);(g[l[i-1]]||=[]).push([l[i],w]);(g[l[i]]||=[]).push([l[i-1],w])}
+  const g=rail._g||Object.defineProperty(rail,'_g',{value:{},enumerable:false})._g;if(!Object.keys(g).length)for(const l of rail.l.map(l=>l.filter(i=>rail.s[i])))for(let i=1;i<l.length;i++){const p=rail.s[l[i-1]],q=rail.s[l[i]];const w=Math.hypot((p[1]-q[1])*.916,p[2]-q[2]);(g[l[i-1]]||=[]).push([l[i],w]);(g[l[i]]||=[]).push([l[i-1],w])}
   const dist={[a]:0},prev={},done=new Set();for(;;){let u=null;for(const k in dist)if(!done.has(k)&&(u===null||dist[k]<dist[u]))u=k;if(u===null)return[a,b];if(u===b)break;done.add(u);for(const[v,w]of g[u]||[])if(!(dist[u]+w>=dist[v])){dist[v]=dist[u]+w;prev[v]=u}}
   const r=[b];while(r[0]!==a)r.unshift(prev[r[0]]);return r;
 }
@@ -458,8 +458,8 @@ function trPaint(){
   trShown=Object.keys(rail.s).filter(i=>rail.s[i][3]<=mx||ends.includes(i));
   const C={};trShown.sort((a,b)=>ends.includes(b)-ends.includes(a)||rail.s[a][3]-rail.s[b][3]);
   trMap.querySelector('.st').innerHTML=[...trShown].reverse().map(i=>{const s=rail.s[i],c=i===tr.a?'a':i===tr.b?'b':'';return`<circle class="${c}" cx="${PX(s[1])}" cy="${PY(s[2])}" r="${(c?8:s[3]<2?4.5:3.2)/z}"/>`}).join('');
-  const put=[],f=13/z;trMap.querySelector('.lb').innerHTML=trShown.map(i=>{const s=rail.s[i],e=ends.includes(i),k=e?1.25:1,w=s[0].length*13*k,y=PY(s[2])*z,px=PX(s[1])*z;
-    for(const side of[1,-1]){const x=px+side*(10+w/2);if(x-w/2<trBox[0]*z-60||put.some(q=>Math.abs(q.x-x)<(q.w+w)/2+3&&Math.abs(q.y-y)<16))continue;put.push({x,y,w});return`<text class="${e?'e':''}" x="${x/z}" y="${(y+5)/z}" font-size="${f*k}" stroke-width="${f/4}">${esc(s[0])}</text>`}return''}).join('');
+  const put=[],f=13/z,dots=trShown.map(i=>[i,PX(rail.s[i][1])*z,PY(rail.s[i][2])*z]);trMap.querySelector('.lb').innerHTML=trShown.map(i=>{const s=rail.s[i],e=ends.includes(i),k=e?1.25:1,w=s[0].length*13*k,y=PY(s[2])*z,px=PX(s[1])*z;
+    for(const side of[1,-1]){const x=px+side*(10+w/2);if(x-w/2<trBox[0]*z-60||put.some(q=>Math.abs(q.x-x)<(q.w+w)/2+3&&Math.abs(q.y-y)<16)||(!e&&dots.some(q=>q[0]!==i&&Math.abs(q[1]-x)<w/2+2&&Math.abs(q[2]-y)<9)))continue;put.push({x,y,w});return`<text class="${e?'e':''}" x="${x/z}" y="${(y+5)/z}" font-size="${f*k}" stroke-width="${f/4}">${esc(s[0])}</text>`}return''}).join('');
   trMap.querySelector('.rt').setAttribute('d',tr.a&&tr.b&&rail.s[tr.a]&&rail.s[tr.b]?'M'+route(tr.a,tr.b).map(i=>PX(rail.s[i][1])+' '+PY(rail.s[i][2])).join('L'):'');
 }
 VIEW.train=()=>{
