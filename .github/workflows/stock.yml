@@ -1,0 +1,30 @@
+name: 股票追蹤
+# 平日 9:00–13:59（台灣時間）每 10 分鐘抓一次價，到價推 ntfy；改清單時立刻跑一次
+on:
+  schedule:
+    - cron: '*/10 1-5 * * 1-5'
+  push:
+    branches: [main]
+    paths: ['life/stock/watch.json', 'tools/stock.py', '.github/workflows/stock.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: stock, cancel-in-progress: false }
+jobs:
+  quote:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/stock.py
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          FORCE: ${{ github.event_name != 'schedule' && '1' || '' }}
+      - name: 有變才存
+        run: |
+          git diff --quiet -- life/stock/quotes.json && exit 0
+          git config user.name 'stock-bot'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add life/stock/quotes.json
+          git commit -m '股價更新'
+          git pull --rebase -q && git push -q
