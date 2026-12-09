@@ -346,6 +346,7 @@ home(){
   <div class="dash"><div class="box"><button class="airt" data-t="air" style="background:${L[2]}"><b>${x?.v??'–'}</b><span><b style="font-size:18px">${esc(air.home)} 空氣${L[1]}</b><br><span style="font-size:14px">PM2.5，點開看著色圖${busy?'，更新中':''}</span></span></button>${w?`<div class="r" style="margin-top:10px;gap:16px"><span>${w.t}°</span><span class="${w.rain[0]>=50?'soon':''}">雨 ${w.rain[0]}%（${w.rain[1]}）</span><span class="${w.gust[0]>=10?'soon':''}">陣風 ${w.gust[0].toFixed(0)} m/s（${w.gust[1]}）</span></div>`:''}</div>
   ${tile('待辦','todo',`${td.length?td.map(t=>todoRow(t)+'</div>').join(''):'<div class="s">沒有待辦</div>'}<div class="r" style="margin-top:9px"><input class="g" id="qt" placeholder="記一件事" enterkeyhint="done"><button class="b p" data-a="qadd">加</button></div>`)}
   ${stkList().length?tile('股票','stock',stkList().map((w,i)=>{const o=stkQ(w.code),ch=o.p&&o.y?o.p-o.y:null;return`<button class="row rb" data-t="stock"><span><b>${esc(w.name||o.n||w.code)}</b> <span class="s">${w.pos?.type==='sold'?'已賣 '+w.pos.price:w.pos?.type==='hold'?'持有':''}</span></span><span class="${upc(ch)}" style="font-variant-numeric:tabular-nums"><b>${o.p?nf(o.p,2):'–'}</b> ${ch!=null?pm(ch/o.y*100,2)+'%':''}</span></button>`}).join('')+(stkAl()[0]&&Date.now()-stkAl()[0].t<864e5?`<div class="${stkAl()[0].up?'up':'dn'}" style="margin-top:6px;font-size:14px">${esc(stkAl()[0].title)}</div>`:'')):''}
+  ${loan.bal>0&&loan.next?tile('信貸','loan',`<div class="row"><span>下次繳 ${md(loan.next)}</span><b class="${loanDue()?'soon':''}">${nf(amort()[0]?.[2])}（${left(loan.next)===0?'今天':left(loan.next)+' 天後'}）</b></div><div class="row"><span>餘額 ${nf(loan.bal)}</span><span class="s">剩 ${loan.n} 期，利率 ${loan.rate}%</span></div>`):''}
   ${tile('火車','train',`<div class="chips">${rail&&tr.his.length?tr.his.slice(0,3).map(h=>`<button class="b" data-tr="his" data-v="${h.join()}">${esc(sn(h[0]))}→${esc(sn(h[1]))}</button>`).join(''):''}<button class="b" data-t="train">開地圖選站</button></div>`)}
   ${tile('刷哪張、優惠','card',`<div class="chips">${['麥當勞','肯德基','摩斯漢堡','三商巧福','萬家福／家樂福','7-11','全聯','中油、充電'].map(q=>`<button class="b ${q===scene?'on':''}" data-sc="${q}">${q}</button>`).join('')}</div>${top?`<div class="rank top"><b>${top.p}%</b><span><b>${esc(top.n)}</b><br><span class="s">${esc(top.h)}${top.e?'（權益已過期）':''}</span></span></div>`:'<div class="s" style="margin-top:9px">這個場景你勾的卡都沒有回饋</div>'}${deals(scene).filter(x=>!x.w).slice(0,3).map(dealRow).join('')}`)}
   ${tile('車輛保養','mt',m.length?m.map(x=>`<div class="row"><span>${esc(x.c)} ${x.n}</span><span class="${x.lv===2?'late':'soon'}">${mtTxt(x)}</span></div>`).join(''):`<div class="s">${mtCars().length?'目前沒有快到期的':'還沒設定車子'}</div>`)}
@@ -622,6 +623,48 @@ function stkSave(){
   const l=structuredClone(stkList());if(stkEd==='new'){const j=l.findIndex(x=>x.code===code);if(j>=0)l[j]=w;else l.push(w)}else l[stkEd]=w;
   stkL=JSON.stringify(l)===JSON.stringify(stk.w?.list)?null:l;save('stkw',stkL);stkEd=null;draw();
 }
+/* ===== 信貸：資料只存在這台瀏覽器（不進 repo）；本息平均攤還，利率變動時用剩餘期數重新攤還 ===== */
+const loan={bal:0,n:0,rate:0,next:'',pmt:0,amt:0,start:'',tot:0,chg:[],pre:{amt:0,at:'',mode:'n',fee:0},...load('loan',{})};
+{const m=location.hash.match(/^#loan=([\d.,-]+)/);if(m){const[b,n,r,nx,p,a,s,t]=m[1].split(',');Object.assign(loan,{bal:+b,n:+n,rate:+r,next:nx,pmt:+p||0,amt:+a||0,start:s||'',tot:+t||0});save('loan',loan);history.replaceState(null,'',location.pathname+'#loan');}}
+const PMT=(b,r,n)=>n<=0?b:r?b*(r/1200)/(1-(1+r/1200)**-n):b/n;
+// 一期一列：[第幾期, 繳款日, 月付, 利息, 本金, 餘額, 利率, 提前還款]
+function amort(o={}){
+  const ch=[...loan.chg,...(o.chg||[])].sort((a,b)=>a.d.localeCompare(b.d)),pre=o.pre||null,rows=[];
+  let b=loan.bal,r=o.rate??loan.rate,n=loan.n,p=o.rate!=null||!loan.pmt?PMT(b,r,n):loan.pmt,d=loan.next,k=0;
+  while(b>0.5&&k<n+240){
+    const c=ch.filter(x=>x.d<=d).at(-1);if(c&&c.r!==r&&o.rate==null){r=c.r;p=PMT(b,r,n-k)}
+    const it=b*r/1200,last=k>=n-1||b+it<=p+0.5,pay=last?b+it:p,pr=pay-it;b-=pr;let x=0;
+    if(pre&&pre.amt>0&&d===pre.at&&b>0.5){x=Math.min(pre.amt,b);b-=x;if(pre.mode==='p'&&b>0.5)p=PMT(b,r,n-k-1)}
+    rows.push([k+loan.n0(),d,pay,it,pr,Math.max(b,0),r,x]);d=addM(d,1);k++;
+  }
+  return rows;
+}
+loan.n0=()=>loan.tot?loan.tot-loan.n+1:1;
+const sumI=rows=>rows.reduce((s,x)=>s+x[3],0);
+// 過了繳款日自動往下推一期（用試算值，跟銀行可能差幾十元）
+function loanRoll(){let moved=0;while(loan.next&&loan.n>0&&left(loan.next)<0){const x=amort()[0];if(!x)break;loan.bal=Math.round(x[5]);loan.n--;loan.next=addM(loan.next,1);loan.est=1;moved=1}if(moved)save('loan',loan)}
+loanRoll();
+const loanDue=()=>loan.next&&loan.n>0&&left(loan.next)<=3;
+VIEW.loan=()=>{
+  const ok=loan.bal>0&&loan.n>0&&loan.next&&loan.rate>=0,f=(id,l,v,t='number',x='')=>`<label>${l}<input id="${id}" type="${t}" value="${esc(v||'')}" ${x}></label>`;
+  const form=`<div class="f">${f('ln_b','目前貸款餘額',loan.bal||'','number','inputmode="numeric"')}${f('ln_n','剩幾期',loan.n||'','number','inputmode="numeric"')}${f('ln_r','目前利率 %',loan.rate||'','number','step="0.001" inputmode="decimal"')}${f('ln_d','下次繳款日',loan.next,'date')}${f('ln_p','銀行顯示月付（可不填）',loan.pmt||'','number','inputmode="numeric"')}${f('ln_t','總期數（可不填）',loan.tot||'','number','inputmode="numeric"')}${f('ln_a','原貸款金額（可不填）',loan.amt||'','number','inputmode="numeric"')}${f('ln_s','貸款日（可不填）',loan.start,'date')}</div><div class="r" style="margin-top:10px"><button class="b p" data-a="lnsave">存</button></div>`;
+  if(!ok){$('v').innerHTML=`<h1 style="font-size:22px;margin-bottom:10px">信貸試算</h1><div class="box">${form}</div><div class="s">只存在這台瀏覽器，不會上傳到 GitHub。</div>`;return}
+  const base=amort(),bI=sumI(base),end=base.at(-1)?.[1],pd=left(loan.next);
+  const sc=[[-.125,'降 1 碼'],[0,'不變'],[.125,'升 1 碼'],[.25,'升 2 碼'],[.5,'升 4 碼'],[1,'升 1%']].map(([dlt,t])=>{const r=Math.max(0,loan.rate+dlt),a=amort({rate:r});return{t,r,p:PMT(loan.bal,r,loan.n),i:sumI(a),dlt}});
+  const pre=loan.pre,pr=pre.amt>0&&pre.at?amort({pre}):null,saved=pr?bI-sumI(pr):0,fee=pr?Math.round(Math.min(pre.amt,loan.bal)*(pre.fee||0)/100):0,dues=base.map(x=>x[1]);
+  $('v').innerHTML=`<div class="hd"><h1 style="font-size:22px">信貸試算</h1><button class="lk" data-a="lned">${VIEW.lnEd?'收起':'改資料'}</button></div>
+  ${VIEW.lnEd?`<div class="box">${form}</div>`:''}
+  ${loan.est?`<div class="al">已自動推進到下一期，餘額是試算值。打開銀行 App 對一下，有差就按「改資料」更新。</div>`:''}
+  <div class="box"><div class="r" style="gap:22px"><span><span class="s">貸款餘額</span><br><b style="font-size:26px">${nf(loan.bal)}</b></span><span><span class="s">月付</span><br><b style="font-size:26px">${nf(base[0]?.[2])}</b></span><span><span class="s">下次繳款</span><br><b class="${pd<=3?'soon':''}" style="font-size:20px">${md(loan.next)}（${pd===0?'今天':pd+' 天後'}）</b></span></div>
+  <div class="np" style="margin-top:10px"><span>利率 ${loan.rate}%</span><span>剩 ${loan.n} 期，${end?end.slice(0,7).replace('-','/'):''} 繳完</span><span>剩餘利息 ${nf(bI)}</span>${loan.tot?`<span>第 ${loan.n0()} / ${loan.tot} 期</span>`:''}</div>${loan.amt?`<div class="bar" style="margin-top:4px"><i style="width:${Math.min(100,(1-loan.bal/loan.amt)*100).toFixed(1)}%"></i><b>本金已還 ${nf(loan.amt-loan.bal)}（${((1-loan.bal/loan.amt)*100).toFixed(1)}%）</b></div>`:''}</div>
+  <h2>利率變了會怎樣</h2><div class="box" style="overflow-x:auto"><table class="dep"><tr><th>下期起</th><th>利率</th><th>月付</th><th>剩餘利息</th><th>比現在</th></tr>${sc.map(x=>`<tr${x.dlt===0?' style="font-weight:700"':''}><td>${x.t}</td><td>${x.r.toFixed(3)}%</td><td>${nf(x.p)}</td><td>${nf(x.i)}</td><td class="${x.dlt>0?'late':x.dlt<0?'fa':''}">${x.dlt?pm(x.i-sc[1].i):'–'}</td></tr>`).join('')}</table><div class="s">1 碼＝0.125%。以你現在的餘額，升 1 碼月付多 ${nf(sc[2].p-sc[1].p)} 元、剩下總共多付 ${nf(sc[2].i-sc[1].i)} 元。剩的期數越少，升息影響越小。這張表的月付是用利率重算的，可能和銀行顯示的差幾十元。</div></div>
+  <h2>自訂利率變動</h2><div class="box">${loan.chg.length?loan.chg.map((c,i)=>`<div class="row"><span>${md(c.d)} 那期起 <b>${c.r}%</b></span><button class="x" data-lc="${i}" aria-label="刪除">✕</button></div>`).join(''):'<div class="s">還沒設定。銀行通知調整利率時加進來，下面的攤還表會跟著重算。</div>'}
+  <div class="f" style="margin-top:10px"><label>哪一期起<select id="lc_d">${dues.map(d=>`<option>${d}</option>`).join('')}</select></label><label>新利率 %<input id="lc_r" type="number" step="0.001" inputmode="decimal" value="${loan.rate}"></label><button class="b p" style="align-self:end" data-a="lcadd">加入</button></div>${loan.chg.length?`<div class="s" style="margin-top:8px">套用後剩餘利息 ${nf(bI)}（全程不變是 ${nf(sumI(amort({rate:loan.rate})))}）</div>`:''}</div>
+  <h2>提前還款划不划算</h2><div class="box"><div class="f"><label>多還多少<input id="lp_a" type="number" inputmode="numeric" value="${pre.amt||''}"></label><label>哪期一起還<select id="lp_d">${dues.map(d=>`<option ${d===pre.at?'selected':''}>${d}</option>`).join('')}</select></label><label>還完之後<select id="lp_m"><option value="n" ${pre.mode==='n'?'selected':''}>月付不變、提早繳完</option><option value="p" ${pre.mode==='p'?'selected':''}>期數不變、降月付</option></select></label><label>違約金 %（看合約）<input id="lp_f" type="number" step="0.1" inputmode="decimal" value="${pre.fee||''}"></label><button class="b p" style="align-self:end" data-a="lpcalc">算</button></div>
+  ${pr?`<div class="np" style="margin-top:10px"><span>省利息 <b class="fa">${nf(saved)}</b></span><span>違約金 <b class="late">${nf(fee)}</b></span><span>淨省 <b class="${saved-fee>0?'fa':'late'}">${pm(saved-fee)}</b></span><span>${pre.mode==='n'?`${pr.at(-1)[1].slice(0,7).replace('-','/')} 繳完（少 ${base.length-pr.length} 期）`:`之後月付 ${nf(pr.find(x=>x[1]>pre.at)?.[2])}`}</span></div><div class="s">閒錢的年化報酬高於 ${loan.rate}%（扣稅後）就留著投資；低於就還。信貸前 1～2 年提前清償常有違約金，以合約為準。</div>`:''}</div>
+  <details class="box"><summary class="row" style="cursor:pointer"><b>攤還表</b><span class="s">${base.length} 期</span></summary><div style="overflow-x:auto"><table class="dep"><tr><th>期</th><th>日期</th><th>月付</th><th>利息</th><th>本金</th><th>餘額</th></tr>${base.map(x=>`<tr><td>${x[0]}</td><td>${x[1].slice(2).replace(/-/g,'/')}</td><td>${nf(x[2])}</td><td>${nf(x[3])}</td><td>${nf(x[4])}</td><td>${nf(x[5])}</td></tr>`).join('')}</table></div></details>
+  <div class="s">利息用「年利率÷12」逐月算，銀行多半按實際天數計息，每期會差幾十元，以銀行帳單為準。資料只存在這台瀏覽器，不會上傳。</div>`;
+};
 /* ===== 牙醫、工具 ===== */
 const tooth={last:'',ap:null,log:[],...load('tooth',{})};
 let links=load('links',[['巨擎導航','https://xiaozyu.github.io/GQMap/'],['選車（8891）','https://auto.8891.com.tw/#car'],['車輛日誌','https://xiaozyu.github.io/car-log/'],['薪資','https://xiaozyu.github.io/salary-note/'],['空品監測網','https://airtw.moenv.gov.tw/'],['Claude','https://claude.ai/']]);
@@ -629,7 +672,7 @@ function due(){
   if(tooth.ap?.d){const n=left(tooth.ap.d);if(n>=0&&n<=3)return{t:`牙醫預約：${n===0?'今天':n===1?'明天':n+' 天後'} ${tooth.ap.h||''} ${tooth.ap.n||''}`}; if(n>=0)return null}
   if(tooth.last&&left(addM(tooth.last,6))<=0)return{t:'距離上次洗牙滿半年，可以約了'};return null;
 }
-function nav(){$('nav').innerHTML=[['home','首頁'],['air','空汙'],['train','火車'],['todo','待辦'],['card','刷卡'],['stock','股票'],['mt','保養'],['car','看車'],['tooth','牙醫']].map(([k,t])=>`<button data-t="${k}" class="${k===tab?'on':''}">${t}${(k==='tooth'&&due())||(k==='todo'&&todo.some(t=>t.d&&left(t.d)<=0))||(k==='mt'&&mtAll().some(m=>m.lv===2))||(k==='stock'&&stkNew())?'<i></i>':''}</button>`).join('')}
+function nav(){$('nav').innerHTML=[['home','首頁'],['air','空汙'],['train','火車'],['todo','待辦'],['card','刷卡'],['stock','股票'],['loan','信貸'],['mt','保養'],['car','看車'],['tooth','牙醫']].map(([k,t])=>`<button data-t="${k}" class="${k===tab?'on':''}">${t}${(k==='tooth'&&due())||(k==='todo'&&todo.some(t=>t.d&&left(t.d)<=0))||(k==='mt'&&mtAll().some(m=>m.lv===2))||(k==='stock'&&stkNew())||(k==='loan'&&loanDue())?'<i></i>':''}</button>`).join('')}
 function draw(only){if(only&&only!==tab&&!((only==='air'||only==='stock')&&tab==='home'))return;if(only&&tab==='home'&&document.activeElement?.matches('input,select'))return;nav();VIEW[tab]()}
 const keepT=()=>{save('tooth',tooth);draw()};
 document.addEventListener('click',async e=>{
@@ -639,6 +682,7 @@ document.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.t){tab=d.t;draw();document.querySelector('main').scrollTop=0;if(tab==='air'||tab==='home')fresh();if(tab==='train')trGo();return}
   if(d.tr)return trClick(d);
+  if(d.lc!=null){loan.chg.splice(+d.lc,1);save('loan',loan);return draw()}
   if(d.sk!=null){stkEd=d.sk==='new'?'new':+d.sk;tab='stock';draw();document.querySelector('main').scrollTop=0;return}
   if(d.cp){try{await navigator.clipboard.writeText(d.cp);b.textContent='已複製'}catch{b.textContent=d.cp}return}
   if(d.sc){scene=d.sc;save('scene',scene);return draw()}
@@ -658,6 +702,11 @@ document.addEventListener('click',async e=>{
     case'madd':{const n=$('mn').value.trim();if(!n)return;mt[n]||={km:0,it:{}};mtc=n;save('mt',mt);return draw()}
     case'mk':(mt[mtc]||={km:0,it:{}}).km=+$('mk').value||0;save('mt',mt);return draw();
     case'ms':{const f=b.closest('[data-item]'),g=k=>f.querySelector(`[data-m=${k}]`).value;if(!g('d'))return;const o=mt[mtc]||={km:0,it:{}};o.it[f.dataset.item]={d:g('d'),k:+g('k')||0,mo:+g('mo')||12,km:+g('km')||0};o.km=Math.max(o.km||0,+g('k')||0);save('mt',mt);return draw()}
+    case'lned':VIEW.lnEd=!VIEW.lnEd;return draw();
+    case'lnsave':{const g=id=>$(id).value.trim(),b=+g('ln_b'),n=+g('ln_n'),r=+g('ln_r'),d=g('ln_d');if(!(b>0))return $('ln_b').focus();if(!(n>0))return $('ln_n').focus();if(!(r>=0)||g('ln_r')==='')return $('ln_r').focus();if(!d)return $('ln_d').focus();
+      if(r!==loan.rate||b!==loan.bal||n!==loan.n)loan.pmt=+g('ln_p')||0;else loan.pmt=+g('ln_p')||0;Object.assign(loan,{bal:b,n,rate:r,next:d,tot:+g('ln_t')||0,amt:+g('ln_a')||0,start:g('ln_s'),est:0});save('loan',loan);VIEW.lnEd=false;return draw()}
+    case'lcadd':{const d=$('lc_d').value,r=+$('lc_r').value;if(!d||!(r>=0))return;loan.chg=[...loan.chg.filter(x=>x.d!==d),{d,r}].sort((a,b)=>a.d.localeCompare(b.d));save('loan',loan);return draw()}
+    case'lpcalc':loan.pre={amt:+$('lp_a').value||0,at:$('lp_d').value,mode:$('lp_m').value,fee:+$('lp_f').value||0};save('loan',loan);return draw();
     case'sksave':return stkSave();
     case'skcancel':stkEd=null;return draw();
     case'skdel':{if(!confirm('不追蹤這檔了？'))return;const l=structuredClone(stkList());l.splice(stkEd,1);stkL=l;save('stkw',stkL);stkEd=null;return draw()}
@@ -675,8 +724,8 @@ document.addEventListener('click',async e=>{
     case'log':{const v={d:$('ld').value,n:$('ln').value.trim(),c:$('lc').value};if(!v.d||!v.n)return $('ln').focus();tooth.log.unshift(v);tooth.log.sort((a,b)=>b.d.localeCompare(a.d));if(/洗牙/.test(v.n)&&v.d>(tooth.last||''))tooth.last=v.d;return keepT()}
     case'edit':VIEW.ed=!VIEW.ed;return draw();
     case'addl':{const n=$('kn').value.trim();let u=$('ku').value.trim();if(u&&!/^https?:/.test(u))u='https://'+u;if(!n||!u)return;links.push([n,u]);save('links',links);return draw()}
-    case'exp':{const t=JSON.stringify({app:'life',air,tooth,links,todo,cards,mt});$('bk').value=t;try{await navigator.clipboard.writeText(t);$('bm').textContent='已複製'}catch{$('bm').textContent='請手動全選複製'}return}
-    case'imp':try{const j=JSON.parse($('bk').value);if(j.app!=='life'||!Array.isArray(j.links)||!Array.isArray(j.tooth?.log))throw 0;links=j.links.filter(l=>Array.isArray(l)).map(l=>[String(l[0]),String(l[1])]);const D=/^\d{4}-\d\d-\d\d$/;Object.assign(tooth,{last:D.test(j.tooth.last)?j.tooth.last:'',ap:D.test(j.tooth.ap?.d)?j.tooth.ap:null,log:j.tooth.log.filter(l=>D.test(l?.d))});if(j.air?.county&&j.air?.home)Object.assign(air,{county:String(j.air.county),home:String(j.air.home),near:!!j.air.near});if(Array.isArray(j.todo)){todo=j.todo.filter(t=>t&&t.n).map(t=>({n:String(t.n),d:D.test(t.d)?t.d:'',r:+t.r||0,o:+t.o||0}));save('todo',todo)}if(Array.isArray(j.cards?.own)&&Array.isArray(j.cards.cus)){cards.own=j.cards.own.filter(k=>CARD[k]);cards.yl=YL[j.cards.yl]?j.cards.yl:0;if(!j.cards.yt)cards.own.push('yt');cards.yt=1;cards.cus=j.cards.cus.filter(c=>c&&c.n&&+c.p>0).map(c=>({n:String(c.n),p:+c.p,s:String(c.s||'')}));save('cards',cards)}if(j.mt&&typeof j.mt==='object'){mt={};for(const n in j.mt){const o=mt[n]={km:+j.mt[n]?.km||0,it:{}};for(const[k]of MT){const x=j.mt[n]?.it?.[k];if(x&&D.test(x.d))o.it[k]={d:x.d,k:+x.k||0,mo:+x.mo||12,km:+x.km||0}}}save('mt',mt)}save('links',links);save('tooth',tooth);save('air',air);draw();$('bm').textContent='已還原'}catch{$('bm').textContent='內容不對'}
+    case'exp':{const t=JSON.stringify({app:'life',air,tooth,links,todo,cards,mt,loan});$('bk').value=t;try{await navigator.clipboard.writeText(t);$('bm').textContent='已複製'}catch{$('bm').textContent='請手動全選複製'}return}
+    case'imp':try{const j=JSON.parse($('bk').value);if(j.app!=='life'||!Array.isArray(j.links)||!Array.isArray(j.tooth?.log))throw 0;links=j.links.filter(l=>Array.isArray(l)).map(l=>[String(l[0]),String(l[1])]);const D=/^\d{4}-\d\d-\d\d$/;Object.assign(tooth,{last:D.test(j.tooth.last)?j.tooth.last:'',ap:D.test(j.tooth.ap?.d)?j.tooth.ap:null,log:j.tooth.log.filter(l=>D.test(l?.d))});if(j.air?.county&&j.air?.home)Object.assign(air,{county:String(j.air.county),home:String(j.air.home),near:!!j.air.near});if(Array.isArray(j.todo)){todo=j.todo.filter(t=>t&&t.n).map(t=>({n:String(t.n),d:D.test(t.d)?t.d:'',r:+t.r||0,o:+t.o||0}));save('todo',todo)}if(Array.isArray(j.cards?.own)&&Array.isArray(j.cards.cus)){cards.own=j.cards.own.filter(k=>CARD[k]);cards.yl=YL[j.cards.yl]?j.cards.yl:0;if(!j.cards.yt)cards.own.push('yt');cards.yt=1;cards.cus=j.cards.cus.filter(c=>c&&c.n&&+c.p>0).map(c=>({n:String(c.n),p:+c.p,s:String(c.s||'')}));save('cards',cards)}if(j.loan&&+j.loan.bal>0){Object.assign(loan,{bal:+j.loan.bal,n:+j.loan.n||0,rate:+j.loan.rate||0,next:String(j.loan.next||''),pmt:+j.loan.pmt||0,amt:+j.loan.amt||0,start:String(j.loan.start||''),tot:+j.loan.tot||0,chg:Array.isArray(j.loan.chg)?j.loan.chg.filter(c=>c&&c.d&&+c.r>=0).map(c=>({d:String(c.d),r:+c.r})):[]});save('loan',loan)}if(j.mt&&typeof j.mt==='object'){mt={};for(const n in j.mt){const o=mt[n]={km:+j.mt[n]?.km||0,it:{}};for(const[k]of MT){const x=j.mt[n]?.it?.[k];if(x&&D.test(x.d))o.it[k]={d:x.d,k:+x.k||0,mo:+x.mo||12,km:+x.km||0}}}save('mt',mt)}save('links',links);save('tooth',tooth);save('air',air);draw();$('bm').textContent='已還原'}catch{$('bm').textContent='內容不對'}
   }
 });
 document.addEventListener('change',e=>{
@@ -691,7 +740,7 @@ document.addEventListener('toggle',e=>{const t=e.target;if(t.matches?.('.car')&&
 const fresh=()=>{if(!topo||!(Date.now()-(sum[air.county]?.at||0)<15*6e4)||(tab==='air'&&!(Date.now()-all.at<15*6e4)))getAir()};
 addEventListener('resize',()=>{if(tab==='train')trPaint();if(tab==='air')paint()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(tab==='air'||tab==='home'))fresh()});
-if(location.hash==='#stock')tab='stock';
+if(location.hash==='#stock')tab='stock';if(location.hash==='#loan')tab='loan';
 draw();fresh();getStk();
 setInterval(()=>{if(!document.hidden&&stkOpen())getStk()},3*6e4);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-stk.at>2*6e4)getStk()});
