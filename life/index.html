@@ -526,7 +526,9 @@ VIEW.train=()=>{
   const min=(l,f)=>l.filter(x=>f(x)!=null).sort((x,y)=>f(x)-f(y)||x.arr-x.dep-y.arr+y.dep)[0],T=x=>x.arr-x.dep,M=x=>x.p?.v;
   const cmp=[['高鐵最快',min(main.filter(x=>x.hsr),T)],['台鐵最快',min(main.filter(x=>!x.hsr),T)],['最便宜',min(main,M)],['兩鐵最快',min(U.filter(isB),T)]];
   const seg=(id,o,v)=>`<div class="seg">${o.map(([k,t])=>`<button class="${v===k?'on':''}" data-tr="${id}" data-v="${k}" aria-pressed="${v===k}">${t}</button>`).join('')}</div>`,his=tr.his.filter(h=>h.join()!==tr.a+','+tr.b&&rail?.s[h[0]]&&rail.s[h[1]]).slice(0,4);
-  $('rb').innerHTML=`${trErr?`<div class="al">${esc(trErr)}　<a href="https://www.trc.com.tw/tra-tip-web/tip" target="_blank" rel="noopener">台鐵</a>　<a href="https://www.thsrc.com.tw/" target="_blank" rel="noopener">高鐵</a></div>`:''}
+  const gq=id=>id[0]==='H'?`高鐵${sn(id)}站`:`${sn(id)}火車站`,gm=(to,from)=>'https://www.google.com/maps/dir/?api=1&travelmode=transit&destination='+encodeURIComponent(to)+(from?'&origin='+encodeURIComponent(from):'');
+  const bus=tr.b&&rail?.s[tr.b]?`<div class="box" style="margin-bottom:10px"><div class="s" style="margin-bottom:6px"><b style="color:var(--ink)">含客運、公車、捷運</b>　用 Google 地圖規劃，會自動抓你現在的位置</div><div class="r"><a class="b p" href="${gm(gq(tr.b))}" target="_blank" rel="noopener">📍 我現在 → ${esc(sn(tr.b))}</a>${tr.a?`<a class="b" href="${gm(gq(tr.b),gq(tr.a))}" target="_blank" rel="noopener">${esc(sn(tr.a))} → ${esc(sn(tr.b))}</a>`:''}</div><form class="r" style="margin-top:8px" data-gm><input id="gmTo" placeholder="或輸入地址、地標（例：沙鹿高工）" style="flex:1;min-width:0"><button class="b">導航</button></form></div>`:'';
+  $('rb').innerHTML=`${bus}${trErr?`<div class="al">${esc(trErr)}　<a href="https://www.trc.com.tw/tra-tip-web/tip" target="_blank" rel="noopener">台鐵</a>　<a href="https://www.thsrc.com.tw/" target="_blank" rel="noopener">高鐵</a></div>`:''}
   ${his.length?`<div class="chips" style="margin-bottom:10px">${his.map(h=>`<button class="b" data-tr="his" data-v="${h.join()}">${esc(sn(h[0]))}→${esc(sn(h[1]))}</button>`).join('')}</div>`:''}
   ${!tr.a||!tr.b?'<div class="box s">在地圖上從出發的縣市拉一條線到目的地，例如台中拉到桃園。拉完再挑哪一站。</div>':`<div class="r ab"><button class="b ${td?'on':''}" data-tr="day" data-v="${ymd(new Date())}">今天</button><button class="b ${trDate===tm?'on':''}" data-tr="day" data-v="${tm}">明天</button><input type="date" id="rd" class="g" value="${trDate}" min="${ymd(new Date())}" aria-label="日期"></div>
   ${seg('win',Object.entries(WN).filter(([k])=>td||k!=='now'),td||trWin!=='now'?trWin:'all')}
@@ -743,6 +745,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(tab==='a
 if(location.hash==='#stock')tab='stock';if(location.hash==='#loan')tab='loan';
 draw();fresh();getStk();
 setInterval(()=>{if(!document.hidden&&stkOpen())getStk()},3*6e4);
+document.addEventListener('submit',e=>{if(!e.target.matches('[data-gm]'))return;e.preventDefault();const v=$('gmTo').value.trim();if(v)open('https://www.google.com/maps/dir/?api=1&travelmode=transit&destination='+encodeURIComponent(v),'_blank','noopener')});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-stk.at>2*6e4)getStk()});
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
