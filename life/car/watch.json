@@ -1,0 +1,14 @@
+{
+  "說明": "看車新聞追蹤清單。detail 頁有整理好的車款會自動加進來，這裡的 extra 是只追新聞的車；q 是搜尋關鍵字",
+  "extra": [
+    ["Toyota Town Ace", "Toyota Town Ace"], ["Toyota Camry", "Toyota Camry"], ["Toyota Land Cruiser FJ", "Land Cruiser FJ"],
+    ["Lexus LBX", "Lexus LBX"], ["Lexus RX", "Lexus RX"], ["Lexus ES", "Lexus ES"],
+    ["Honda Fit", "Honda Fit"], ["Honda Civic", "Honda Civic"], ["Honda Freed", "Honda Freed"],
+    ["Mazda3", "Mazda3"], ["Nissan Sentra", "Nissan Sentra"], ["Nissan Serena", "Nissan Serena"],
+    ["Hyundai Kona", "Hyundai Kona"], ["Hyundai Porter", "Hyundai Porter"],
+    ["Kia Carens", "Kia Carens"], ["Volkswagen Tiguan", "Volkswagen Tiguan"], ["Skoda Kodiaq", "Skoda Kodiaq"], ["Skoda Karoq", "Skoda Karoq"],
+    ["BMW X1", "BMW X1"], ["Mercedes-Benz GLC", "Benz GLC"], ["Volvo XC40", "Volvo XC40"], ["Volvo EX30", "Volvo EX30"],
+    ["MG HS", "MG HS"], ["MG ZS", "MG ZS"], ["Suzuki Jimny", "Suzuki Jimny"], ["Suzuki e Vitara", "Suzuki e Vitara"],
+    ["Mitsubishi Outlander", "Mitsubishi Outlander"], ["CMC J Space", "J Space"], ["Luxgen U6", "Luxgen U6"], ["BYD Atto 3", "BYD Atto 3"]
+  ]
+}
