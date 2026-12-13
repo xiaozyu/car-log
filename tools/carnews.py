@@ -79,14 +79,19 @@ for fq in ['新車 上市 售價 萬', '新車 發表 預售', '國內 導入 �
         b = next((b for b in BR if re.search(r'(?<![A-Za-z])' + re.escape(b) + r'(?![A-Za-z])', t)), None)
         if not b: continue
         mm = re.search(re.escape(b) + r'\s*([A-Za-z0-9][A-Za-z0-9\-\. ]{0,18}[A-Za-z0-9])', t)
-        guess = (b + ' ' + mm.group(1).strip()) if mm else b
-        if guess.lower() in fk: continue
+        if not mm: continue  # 只有品牌、沒有車款名就不算
+        mdl = re.sub(r'\s+\d+(\.\d+)?$', '', mm.group(1).strip()).split()[:2]  # 去掉尾巴的價格數字，只留前兩個字
+        guess = b + ' ' + ' '.join(mdl)
+        if not re.search(r'國內|在台|台灣|登台|上市|售價|萬元|預售|接單|開賣|導入', t): continue
+        if re.search(r'日本|美國|歐洲|中國|海外|外媒|日規|美規|童車', t) and not re.search(r'國內|在台|台灣|登台', t): continue
+        key = ' '.join(guess.lower().split()[:2])
+        if key in fk: continue
         try:
             d = email.utils.parsedate_to_datetime(it.findtext('pubDate')).astimezone(TZ)
         except Exception:
             continue
         if (datetime.datetime.now(TZ) - d).days > 14: continue
-        fk.add(guess.lower())
+        fk.add(key)
         fresh.append({'g': guess, 't': t, 's': src_, 'u': it.findtext('link'), 'd': d.strftime('%Y-%m-%d %H:%M')})
     time.sleep(1.5)
 fresh.sort(key=lambda a: a['d'], reverse=True)
