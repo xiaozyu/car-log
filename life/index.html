@@ -174,7 +174,7 @@ car(){
   <h2>整理好的 <span class="s">${CARS.length} 款，用最低等級新車價分</span></h2><div class="chips" id="cf" style="margin-bottom:12px">${CF.map((f,i)=>`<button class="b ${i?'':'p'}" data-cf="${i}" aria-pressed="${!i}">${f[0]} ${CARS.filter(f[1]).length}</button>`).join('')}</div>${CARS.map((c,i)=>`<details class="box car" data-i="${i}"><summary><div><h3>${esc(c.n)}<span class="bk" style="margin-left:6px;border:0;padding:0;color:#b3261e" data-cnb="${esc(c.q)}">${cnNew(c.q)?` ${cnNew(c.q)} 則新消息`:''}</span></h3><div class="s">${c.one.includes("萬")?"":[...new Set([cmin(c),Math.max(...c.np.map(x=>x[1]))])].join("–")+" 萬，"}${esc(c.one)}${keepRate(c)}</div></div></summary><div class="gal"></div><div data-cnq="${esc(c.q)}"></div>${depBox(c)}
   <dl>${c.spec.map(x=>`<dt>${esc(x[0])}</dt><dd>${esc(x[1])}${x[2]?` <a class="s" href="${esc(x[2])}" target="_blank" rel="noopener">來源</a>`:''}</dd>`).join('')}</dl>
   <b>車友實際回饋</b><ul>${c.fb.map(x=>`<li>${esc(x[0])}${x[2]?` <a class="s" href="${esc(x[2])}" target="_blank" rel="noopener">${esc(x[1])}</a>`:''}</li>`).join('')}</ul>${carLinks(c.q)}</details>`).join('')}<div class="s">資料整理於 2026-12-08（Lexus NX、CX-30、Custin、Sienna 於 12/13 補上）。二手價是 8891 同車型開價中位數（排除明顯芭樂價），沒校正里程，賣給車行會更低。車友回饋是個人經驗，樣本少。照片來自 Wikimedia Commons，可能是國外版本。新聞來自 Google 新聞，一天自動更新三次。</div><div id="cextra">${cnExtra()}</div>`;
-  if(q)gallery(q,$('cgal'));cnFill();getCn();
+  if(q)gallery(q,$('cgal'));cnFill();getCn();getMkt();
 },
 tooth(){
   const t=tooth,nx=t.last&&addM(t.last,6),n=nx&&left(nx),ap=t.ap?.d;
@@ -193,29 +193,33 @@ tool(){
 }};
 /* ===== 幫我挑車：六軸能力圖拉權重，加上需求與負擔能力 ===== */
 // [排氣量cc(電車0), 馬力ps, 車重kg, 油耗km/L 或電車 kWh/100km, 座位, 動力型式, 開起來爽(0-10 主觀), 年保養(萬)]
-const CP={'Nissan Qashqai':[1497,205,1520,19.5,5,'e-POWER',6,1.2],'Nissan X-Trail':[1497,204,1580,14,5,'輕油電',5,1.3],'Nissan Kicks':[1598,122,1160,16.9,5,'汽油',3,.9],'Toyota Corolla Cross':[1798,140,1340,14.5,5,'汽油',3,1],
-'Luxgen n7':[0,231,1960,15.5,5,'電車',7,.5],'Foxtron Bria':[0,200,1800,14,5,'電車',6,.5],'Toyota RAV4':[2487,226,1650,21,5,'油電',5,1.2],'Toyota Yaris Cross':[1496,106,1170,17.6,5,'汽油',3,.9],'Toyota Corolla Altis':[1798,140,1300,15.6,5,'汽油',3,1],
-'Honda CR-V':[1498,193,1550,14,5,'汽油',5,1.2],'Honda HR-V':[1498,121,1250,16.8,5,'汽油',4,1],'Honda ZR-V':[1993,184,1500,20.4,5,'油電',7,1.2],'Ford Territory':[1497,170,1590,13.5,5,'汽油',4,1.2],'Mazda CX-5':[2488,194,1650,13.4,5,'汽油',7,1.3],
-'Hyundai Tucson':[1598,180,1550,13.3,5,'汽油',6,1.2],'Kia Sportage':[1598,230,1720,16.8,5,'油電',7,1.3],'Mitsubishi Xforce':[1499,105,1270,15.2,5,'汽油',3,.9],'Subaru Crosstrek':[1995,152,1500,13,5,'汽油',6,1.3],'Tesla Model Y':[0,299,1920,14.5,5,'電車',9,.6],
-'Lexus NX':[1987,173,1640,14,5,'汽油',6,1.5],'Mazda CX-30':[1998,156,1400,15.6,5,'汽油',7,1.1],'Hyundai Custin':[1497,170,1650,12,7,'汽油',4,1.3],'Toyota Sienna':[2487,247,2150,15,7,'油電',5,1.6]};
+const CP={'Nissan Qashqai':[1497,205,1520,19.5,5,'e-POWER',6,1.2,'休旅'],'Nissan X-Trail':[1497,204,1580,14,5,'輕油電',5,1.3,'休旅'],'Nissan Kicks':[1598,122,1160,16.9,5,'汽油',3,.9,'休旅'],'Toyota Corolla Cross':[1798,140,1340,14.5,5,'汽油',3,1,'休旅'],
+'Luxgen n7':[0,231,1960,15.5,5,'電車',7,.5,'休旅'],'Foxtron Bria':[0,200,1800,14,5,'電車',6,.5,'休旅'],'Toyota RAV4':[2487,226,1650,21,5,'油電',5,1.2,'休旅'],'Toyota Yaris Cross':[1496,106,1170,17.6,5,'汽油',3,.9,'休旅'],'Toyota Corolla Altis':[1798,140,1300,15.6,5,'汽油',3,1,'轎車'],
+'Honda CR-V':[1498,193,1550,14,5,'汽油',5,1.2,'休旅'],'Honda HR-V':[1498,121,1250,16.8,5,'汽油',4,1,'休旅'],'Honda ZR-V':[1993,184,1500,20.4,5,'油電',7,1.2,'休旅'],'Ford Territory':[1497,170,1590,13.5,5,'汽油',4,1.2,'休旅'],'Mazda CX-5':[2488,194,1650,13.4,5,'汽油',7,1.3,'休旅'],
+'Hyundai Tucson':[1598,180,1550,13.3,5,'汽油',6,1.2,'休旅'],'Kia Sportage':[1598,230,1720,16.8,5,'油電',7,1.3,'休旅'],'Mitsubishi Xforce':[1499,105,1270,15.2,5,'汽油',3,.9,'休旅'],'Subaru Crosstrek':[1995,152,1500,13,5,'汽油',6,1.3,'休旅'],'Tesla Model Y':[0,299,1920,14.5,5,'電車',9,.6,'休旅'],
+'Lexus NX':[1987,173,1640,14,5,'汽油',6,1.5,'休旅'],'Mazda CX-30':[1998,156,1400,15.6,5,'汽油',7,1.1,'休旅'],'Hyundai Custin':[1497,170,1650,12,7,'汽油',4,1.3,'MPV'],'Toyota Sienna':[2487,247,2150,15,7,'油電',5,1.6,'MPV']};
 const PKA=[['oil','油耗'],['tax','稅金'],['keep','保值'],['pow','動力'],['cost','養車費'],['fun','爽感']];
-const pk={w:{oil:3,tax:2,keep:3,pow:2,cost:3,fun:2},bud:110,down:30,month:20000,km:15000,ppl:'5',chg:0,use:[],yrs:5,gas:32.7,el:0,afford:1,open:0,...load('carpick',{})};
-const BR={Toyota:.78,Lexus:.75,Honda:.72,Mazda:.66,Nissan:.58,Hyundai:.6,Kia:.6,Ford:.55,Mitsubishi:.62,Subaru:.6,Luxgen:.6,Foxtron:.6,Tesla:.66};
-function taxOf(cc){if(!cc)return 0;const L=[[1200,4320,2880],[1800,7120,4800],[2400,11230,6180],[3000,15210,7200],[4200,28220,8640]].find(x=>cc<=x[0])||[0,46170,9810];return L[1]+L[2]}
+let mkt=load('mkt',null);async function getMkt(){if(mkt&&Date.now()-mkt.got<864e5)return;try{const r=await fetch('car/market.json?t='+Date.now(),{cache:'no-store'});if(r.ok){mkt={...await r.json(),got:Date.now()};save('mkt',mkt);pkDraw()}}catch{}}
+const PKB=['全部','休旅','轎車','掀背','MPV','商用','貨卡','跑車','旅行'];
+const pk={body:'全部',w:{oil:3,tax:2,keep:3,pow:2,cost:3,fun:2},bud:110,down:30,month:20000,km:15000,ppl:'5',chg:0,use:[],yrs:5,gas:32.7,el:0,afford:1,open:0,...load('carpick',{})};
+const BR={Suzuki:.72,BMW:.55,'Mercedes-Benz':.58,Audi:.53,Volvo:.58,Volkswagen:.55,Skoda:.55,Peugeot:.48,Citroen:.45,MG:.5,CMC:.65,Mini:.6,Porsche:.72,Jeep:.6,Alfa:.45,Land:.55,Toyota:.78,Lexus:.75,Honda:.72,Mazda:.66,Nissan:.58,Hyundai:.6,Kia:.6,Ford:.55,Mitsubishi:.62,Subaru:.6,Luxgen:.6,Foxtron:.6,Tesla:.66};
+function taxOf(cc,truck){if(!cc)return 0;if(truck){const T=[[1200,1800,2880],[1800,2700,4800],[2400,3600,6180],[3000,4500,7200]].find(x=>cc<=x[0])||[0,5400,8640];return T[1]+T[2]}const L=[[1200,4320,2880],[1800,7120,4800],[2400,11230,6180],[3000,15210,7200],[4200,28220,8640]].find(x=>cc<=x[0])||[0,46170,9810];return L[1]+L[2]}
 function retOf(c){ // 3 年保值率：有 8891 資料就用，沒有用品牌平均
-  const r=(c.dep[0]?.[1]||[]).filter(x=>x[3]&&x[1]),y=new Date().getFullYear();
+  const r=(c.dep?.[0]?.[1]||[]).filter(x=>x[3]&&x[1]),y=new Date().getFullYear();
   if(r.length){const v=r.map(x=>{const age=Math.max(1,y-x[0]);return(x[1]/x[3])**(3/age)});return[Math.min(.95,v.reduce((a,b)=>a+b)/v.length),0]}
-  return[BR[c.n.split(' ')[0]]??.6,1];
+  return[BR[c.n.split(' ')[0]]??.58,1];
 }
 function pkRows(){
-  const el=pk.el||(pk.chg?3:9),rows=CARS.map((c,i)=>{const p=CP[c.q];if(!p)return null;const[cc,hp,kg,eff,seat,ft,fun,mt]=p,ev=!cc,price=cmin(c)*1e4,[ret,est]=retOf(c);
-    const energy=ev?pk.km/100*eff*el:pk.km/eff*pk.gas,tax=taxOf(cc),dep=price*(1-ret)/3,run=energy+tax+mt*1e4,loan=Math.max(0,price-pk.down*1e4),pay=loan?loan*(.03/12)/(1-(1.0025)**-60):0;
-    return{i,c,cc,hp,kg,eff,seat,ft,fun,ev,price,ret,est,energy,tax,run,dep,pay,month:pay+run/12,pw:hp/kg*1000}}).filter(Boolean);
+  const U=CARS.map((c,i)=>CP[c.q]&&{i,c,min:cmin(c),max:Math.max(...c.np.map(x=>x[1])),p:CP[c.q]}).filter(Boolean),seen=new Set(U.map(u=>u.c.q.toLowerCase()));
+  (mkt?.cars||[]).forEach(r=>{if(seen.has(r[1].toLowerCase()))return;seen.add(r[1].toLowerCase());U.push({i:'m'+U.length,c:{n:r[0],q:r[1]},min:r[3],max:r[4],p:[r[5],r[6],r[7],r[8],r[9],r[10],r[11],r[12],r[2]]})});
+  const el=pk.el||(pk.chg?3:9),rows=U.filter(u=>pk.body==='全部'||u.p[8]===pk.body).map(({i,c,min,max,p})=>{const[cc,hp,kg,eff,seat,ft,fun,mt,body]=p,ev=!cc,price=min*1e4,[ret,est]=retOf(c);
+    const energy=ev?pk.km/100*eff*el:pk.km/eff*pk.gas,tax=taxOf(cc,body==='貨卡'||seat<=3),dep=price*(1-ret)/3,run=energy+tax+mt*1e4,loan=Math.max(0,price-pk.down*1e4),pay=loan?loan*(.03/12)/(1-(1.0025)**-60):0;
+    return{i,c,min,max,body,cc,hp,kg,eff,seat,ft,fun,ev,price,ret,est,energy,tax,run,dep,pay,month:pay+run/12,pw:hp/kg*1000}});if(!rows.length)return rows;
   const norm=(k,inv)=>{const v=rows.map(r=>r[k]),lo=Math.min(...v),hi=Math.max(...v);rows.forEach(r=>{r.s=r.s||{};const t=hi>lo?(r[k]-lo)/(hi-lo):.5;r.s[inv]=Math.round((/oil|tax|cost/.test(inv)?1-t:t)*100)})};
   rows.forEach(r=>r.tot=r.run+r.dep);norm('energy','oil');norm('tax','tax');norm('ret','keep');norm('pw','pow');norm('tot','cost');rows.forEach(r=>r.s.fun=Math.round(r.fun*6+r.s.pow*.4));
   const W=pk.w,sw=Object.values(W).reduce((a,b)=>a+b,0)||1;
-  rows.forEach(r=>{r.m=Math.round(PKA.reduce((a,[k])=>a+W[k]*r.s[k],0)/sw);r.why=[];
-    if(cmin(r.c)>pk.bud)r.why.push(`超過預算 ${nf(cmin(r.c)-pk.bud,1)} 萬`);if(pk.ppl==='7'&&r.seat<7)r.why.push('不是 7 人座');if(r.ev&&!pk.chg)r.why.push('家裡不能充電');if(pk.afford&&r.month>pk.month)r.why.push(`月負擔超過 ${nf(r.month-pk.month)}`)});
+  rows.forEach(r=>{r.m=Math.max(1,Math.round(PKA.reduce((a,[k])=>a+W[k]*r.s[k],0)/sw));r.why=[];
+    if(r.min>pk.bud)r.why.push(`超過預算 ${nf(r.min-pk.bud,1)} 萬`);if(pk.ppl==='7'&&r.seat<7)r.why.push('不是 7 人座');if(pk.ppl==='5'&&r.seat<4)r.why.push('座位不夠');if(r.ev&&!pk.chg)r.why.push('家裡不能充電');if(pk.afford&&r.month>pk.month)r.why.push(`月負擔超過 ${nf(r.month-pk.month)}`)});
   return rows.sort((a,b)=>!b.why.length-!a.why.length||b.m-a.m);
 }
 // 依需求自動配權重
@@ -224,7 +228,7 @@ function pkAuto(){
   if(pk.km>=20000){w.oil+=2;w.cost+=1}else if(pk.km<=8000){w.oil-=1;w.fun+=1}
   if(u.includes('long')){w.pow+=1;w.oil+=1}if(u.includes('mtn')){w.pow+=2;w.fun+=1}if(u.includes('city')){w.oil+=1;w.pow-=1}if(u.includes('fun')){w.fun+=2;w.pow+=1}if(u.includes('work')){w.cost+=2;w.fun-=1}
   if(pk.yrs<=3)w.keep+=2;else if(pk.yrs>=8){w.keep-=1;w.tax+=1;w.cost+=1}
-  const cheap=Math.min(...pkRows().map(r=>r.month));if(pk.month<cheap*1.3){w.cost+=2;w.keep+=1;w.fun-=1}
+  const cheap=Math.min(...pkRows().map(r=>r.month),1e9);if(pk.month<cheap*1.3){w.cost+=2;w.keep+=1;w.fun-=1}
   Object.keys(w).forEach(k=>w[k]=Math.max(0,Math.min(5,w[k])));pk.w=w;save('carpick',pk);
 }
 function radar(top){
@@ -242,10 +246,13 @@ function pkHTML(){
   <div class="s" style="margin:10px 0 4px">家裡或公司能充電</div><div class="chips">${ch('chg',1,'可以',pk.chg)}${ch('chg',0,'不行',!pk.chg)}</div>
   <div class="s" style="margin:10px 0 4px">平常怎麼開（可複選）</div><div class="chips">${[['city','市區通勤'],['long','常跑高速長途'],['mtn','常跑山路'],['fun','想開得爽'],['work','載貨、工作用']].map(([k,t])=>ch('use',k,t,pk.use.includes(k))).join('')}</div>
   <div class="r" style="margin-top:12px"><button class="b p" data-pkc="auto" data-v="1">依我的狀況配權重</button><button class="b ${pk.afford?'on':''}" data-pkc="afford" data-v="${pk.afford?0:1}">只看負擔得起</button></div></div>
+  <div class="box"><b>車型</b><div class="chips" style="margin-top:6px">${PKB.map(b=>ch('body',b,b,pk.body===b)).join('')}</div></div>
   <div class="box"><b>拉一拉：哪個比較重要</b> <span class="s">拖圓點，0 不在乎、5 最在乎。虛線是第一名的能力。</span>${radar(top)}</div>
-  <div class="box">${rows.slice(0,12).map((r,n)=>`<button class="row rb pkr ${r.why.length?'gone':''} ${r.i===top?.i?'on':''}" data-pks="${r.i}"><span class="g"><b>${n+1}. ${esc(r.c.n)}</b> <span class="s">${nf(cmin(r.c),1)} 萬起・${r.ft}${r.seat>5?'・7 人座':''}</span><br><span class="s">月負擔約 <b style="color:${r.month>pk.month?'#b3261e':'inherit'}">${nf(r.month)}</b>（車貸 ${nf(r.pay)} ＋ 養車 ${nf(r.run/12)}）　3 年保值 ${Math.round(r.ret*100)}%${r.est?'（估）':''}</span>${r.why.length?`<br><span class="late">${r.why.join('、')}</span>`:''}</span>${bar(r)}<b class="pkm">${r.m}</b></button>`).join('')}
-  <div class="s" style="margin-top:8px">點一列看它的能力形狀，<button class="lk" data-pkc="go" data-v="${top?.i}">打開 ${esc(top?.c.n||'')} 詳細</button></div></div>
-  <div class="s">算法：月負擔＝車貸（新車最低價扣頭期，5 年、年利率 3%）＋（油電費＋牌照稅＋燃料費＋保養）÷12。電車牌照稅、燃料費免徵到 2030 年底。養車費軸另外含折舊。油耗、馬力、車重、保養費、爽感是約略值，爽感是主觀分數。分數只跟清單裡的車比。</div>`:`<div class="s" style="margin-bottom:12px">設定預算、里程、載幾個人，拖六角圖決定在乎什麼，自動排出適合的車。</div>`}`;
+  <div class="box"><div class="s" style="margin-bottom:6px">共 ${rows.length} 款，符合條件 ${ok.length} 款，列前 20 名</div>${rows.slice(0,20).map((r,n)=>`<button class="row rb pkr ${r.why.length?'gone':''} ${r.i===top?.i?'on':''}" data-pks="${r.i}"><span class="g"><b>${n+1}. ${esc(r.c.n)}</b> <span class="s">${nf(r.min,1)} 萬起・${r.body}・${r.ft}${r.seat>5?`・${r.seat} 人座`:''}</span><br><span class="s">月負擔約 <b style="color:${r.month>pk.month?'#b3261e':'inherit'}">${nf(r.month)}</b>（車貸 ${nf(r.pay)} ＋ 養車 ${nf(r.run/12)}）　3 年保值 ${Math.round(r.ret*100)}%${r.est?'（估）':''}</span>${r.why.length?`<br><span class="late">${r.why.join('、')}</span>`:''}</span>${bar(r)}<b class="pkm">${r.m}</b></button>`).join('')}
+  </div>${top?`<div class="box"><div class="hd"><h3>${esc(top.c.n)}</h3><b class="pkm">${top.m}</b></div><div class="np"><span>${nf(top.min,1)}${top.max>top.min?'–'+nf(top.max,1):''} 萬</span><span>${top.body}・${top.ft}・${top.seat} 人座</span><span>${top.ev?'電車':nf(top.cc)+' cc'}・約 ${top.hp} 匹・${nf(top.kg)} kg</span><span>${top.ev?`約 ${top.eff} 度／百公里`:`約 ${top.eff} km/L`}</span></div>
+  <div class="np"><span>一年油電 ${nf(top.energy)}</span><span>稅金 ${nf(top.tax)}</span><span>保養約 ${nf(top.run-top.energy-top.tax)}</span><span>3 年折舊約 ${nf(top.dep*3)}</span></div>
+  <div class="r" style="margin-top:8px">${typeof top.i==='number'?`<button class="b p" data-pkc="go" data-v="${top.i}">看整理好的詳細</button>`:''}</div>${typeof top.i==='number'?'':carLinks(top.c.q)}</div>`:''}
+  <div class="s">車款表 ${(mkt?.cars?.length||0)+CARS.length} 款（${mkt?.['更新']||''} 整理），價格以官網為準。算法：月負擔＝車貸（新車最低價扣頭期，5 年、年利率 3%）＋（油電費＋牌照稅＋燃料費＋保養）÷12。電車牌照稅、燃料費免徵到 2030 年底；貨車、貨卡用自用貨車牌照稅（約略）。養車費軸另外含折舊。油耗、馬力、車重、保養費、爽感是約略值，爽感是主觀分數。分數只跟清單裡的車比。</div>`:`<div class="s" style="margin-bottom:12px">設定預算、里程、載幾個人，拖六角圖決定在乎什麼，自動排出適合的車。</div>`}`;
 }
 function pkDraw(){const el=$('pick');if(el)el.innerHTML=pkHTML()}
 /* ===== 看車新聞：GitHub Actions 一天抓三次 Google 新聞，寫 car/news.json ===== */
@@ -778,8 +785,8 @@ document.addEventListener('click',async e=>{
   if(d.tx!=null){todo.splice(+d.tx,1);save('todo',todo);return draw()}
   if(d.pre!=null){const x=PRE[+d.pre];$('tn').value=x[0];$('td').value=x[1]();$('tr').value=x[2];return $('td').focus()}
   if(d.mc){mtc=d.mc;save('mtc',mtc);return draw()}
-  if(d.pkc){const k=d.pkc,v=d.v;if(k==='use')pk.use=pk.use.includes(v)?pk.use.filter(x=>x!==v):[...pk.use,v];else if(k==='auto')pkAuto();else if(k==='go'){const el=document.querySelectorAll('.car')[+v];if(el){el.open=true;el.scrollIntoView({behavior:'smooth'})}return}else pk[k]=k==='ppl'?v:+v;save('carpick',pk);return pkDraw()}
-  if(d.pks!=null){pk.sel=+d.pks;return pkDraw()}
+  if(d.pkc){const k=d.pkc,v=d.v;if(k==='use')pk.use=pk.use.includes(v)?pk.use.filter(x=>x!==v):[...pk.use,v];else if(k==='auto')pkAuto();else if(k==='go'){const el=document.querySelectorAll('.car')[+v];if(el){el.open=true;el.scrollIntoView({behavior:'smooth'})}return}else pk[k]=k==='ppl'||k==='body'?v:+v;save('carpick',pk);return pkDraw()}
+  if(d.pks!=null){pk.sel=/^m/.test(d.pks)?d.pks:+d.pks;return pkDraw()}
   if(d.cnf){cnF=d.cnf;$('cfeed').innerHTML=cnFeed();return}
   if(d.cf!=null){document.querySelectorAll('[data-cf]').forEach(b=>{const on=b.dataset.cf===d.cf;b.classList.toggle('p',on);b.setAttribute('aria-pressed',on)});document.querySelectorAll('.car').forEach(x=>x.hidden=!CF[+d.cf][1](CARS[+x.dataset.i]));return}
   if(d.cari!=null){tab='car';draw();const el=document.querySelectorAll('.car')[+d.cari];el.open=true;el.scrollIntoView();return}
