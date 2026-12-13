@@ -1,5 +1,5 @@
 """看車新聞：每款車抓 Google 新聞（台灣、近 30 天），寫 life/car/news.json。
-車款 = life/index.html 的 CARS（整理好的）＋ life/car/watch.json 的 extra（只追新聞）。"""
+車款 = life/index.html 的 CARS（整理好的）＋ life/car/watch.json 的 extra（只追新聞）＋ life/car/market.json（挑車用的市場車款）。"""
 import json, re, time, html, datetime, urllib.request, urllib.parse, email.utils, xml.etree.ElementTree as ET
 
 N = 'life/car/news.json'
@@ -8,6 +8,7 @@ src = open('life/index.html', encoding='utf-8').read()
 body = src[src.index('const CARS=['):]; body = body[:body.index('\n];') if '\n];' in body else body.index('}];') + 3]
 cars = [(n, q) for n, q in re.findall(r"""["']?n["']?\s*:\s*["']([^"']+)["']\s*,\s*["']?q["']?\s*:\s*["']([^"']+)["']""", body)]
 extra = [tuple(x) for x in json.load(open('life/car/watch.json', encoding='utf-8'))['extra']]
+market = [(r[0], r[1]) for r in json.load(open('life/car/market.json', encoding='utf-8'))['cars']]
 TAG = [('price', r'降價|漲價|調降|調漲|售價|開價|萬元起|萬起|預售|優惠|現折|零利率|購車金|價格'),
        ('new', r'上市|發表|改款|新年式|年式|接單|登台|導入|預告|送測|首發|開賣'),
        ('recall', r'召回|回廠|瑕疵|檢修|停售|停產'),
@@ -34,7 +35,7 @@ def words(t):  # 同一則新聞被不同媒體轉載，用標題前 18 個字�
 
 
 m, seen = {}, set()
-for name, q in cars + extra:
+for name, q in cars + extra + market:
     if q in seen: continue
     seen.add(q)
     x = rss(q)
@@ -57,7 +58,7 @@ for name, q in cars + extra:
             continue
         out.append({'t': t, 's': s, 'u': it.findtext('link'), 'd': d.strftime('%Y-%m-%d %H:%M'), 'k': [k for k, r in TAG if re.search(r, t)]})
     out.sort(key=lambda a: a['d'], reverse=True)
-    m[q] = {'n': name, 'x': [a for a in out][:10]}
+    m[q] = {'n': name, 'x': out[:8]}
     time.sleep(1.5)
     print(name, len(out))
 
