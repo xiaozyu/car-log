@@ -20,8 +20,8 @@ except Exception:
 OK = old.get('m', {})
 
 
-def rss(q):
-    u = 'https://news.google.com/rss/search?' + urllib.parse.urlencode({'q': f'"{q}" when:30d', 'hl': 'zh-TW', 'gl': 'TW', 'ceid': 'TW:zh-Hant'})
+def rss(q, days=30):
+    u = 'https://news.google.com/rss/search?' + urllib.parse.urlencode({'q': (f'"{q}"' if ' ' not in q or q[0].isascii() else q) + f' when:{days}d', 'hl': 'zh-TW', 'gl': 'TW', 'ceid': 'TW:zh-Hant'})
     for n in range(3):
         try:
             r = urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0 (car-log-life)'}), timeout=30).read()
@@ -62,8 +62,38 @@ for name, q in cars + extra + market:
     time.sleep(1.5)
     print(name, len(out))
 
-res = {'m': m}
-if json.dumps(res, sort_keys=True) != json.dumps({'m': OK}, sort_keys=True):
+# ---- 找新車：近 14 天上市／發表／預售新聞裡，品牌有、但車款不在清單的 ----
+BR = ['Toyota', 'Lexus', 'Honda', 'Nissan', 'Mazda', 'Mitsubishi', 'Suzuki', 'Subaru', 'Hyundai', 'Kia', 'Ford', 'Volkswagen', 'VW', 'Skoda', 'Škoda',
+      'BMW', 'Mercedes-Benz', 'Benz', 'Audi', 'Volvo', 'Porsche', 'Tesla', 'MG', 'Luxgen', 'CMC', 'Foxtron', 'Peugeot', 'Citroen', 'Citroën', 'Jeep',
+      'Alfa Romeo', 'Mini', 'MINI', 'Land Rover', 'BYD', 'Xpeng', 'Infiniti', 'Lotus', 'smart', 'Polestar', 'Zeekr', 'Kia']
+known = [re.sub(r'[\s-]', '', (q.split(None, 1)[1] if ' ' in q else q).lower()) for _, q in cars + extra + market]
+fresh, fk = [], set()
+for fq in ['新車 上市 售價 萬', '新車 發表 預售', '國內 導入 新車 開賣', '改款 上市 萬元起']:
+    x = rss(fq, 14)
+    if x is None: continue
+    for it in x.iter('item'):
+        t = html.unescape(it.findtext('title') or ''); src_ = it.findtext('source') or ''
+        if src_ and t.endswith(' - ' + src_): t = t[:-len(src_) - 3]
+        flat = re.sub(r'[\s-]', '', t.lower())
+        if any(k and k in flat for k in known): continue
+        b = next((b for b in BR if re.search(r'(?<![A-Za-z])' + re.escape(b) + r'(?![A-Za-z])', t)), None)
+        if not b: continue
+        mm = re.search(re.escape(b) + r'\s*([A-Za-z0-9][A-Za-z0-9\-\. ]{0,18}[A-Za-z0-9])', t)
+        guess = (b + ' ' + mm.group(1).strip()) if mm else b
+        if guess.lower() in fk: continue
+        try:
+            d = email.utils.parsedate_to_datetime(it.findtext('pubDate')).astimezone(TZ)
+        except Exception:
+            continue
+        if (datetime.datetime.now(TZ) - d).days > 14: continue
+        fk.add(guess.lower())
+        fresh.append({'g': guess, 't': t, 's': src_, 'u': it.findtext('link'), 'd': d.strftime('%Y-%m-%d %H:%M')})
+    time.sleep(1.5)
+fresh.sort(key=lambda a: a['d'], reverse=True)
+print('新車候選', len(fresh), [f['g'] for f in fresh[:10]])
+
+res = {'m': m, 'fresh': fresh[:20]}
+if json.dumps(res, sort_keys=True) != json.dumps({'m': OK, 'fresh': old.get('fresh', [])}, sort_keys=True):
     res['at'] = int(time.time() * 1000)
     json.dump(res, open(N, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     print('已更新', len(m), '款')
