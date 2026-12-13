@@ -205,8 +205,13 @@ const CP={'Nissan Qashqai':[1497,205,1520,19.5,5,'e-POWER',6,1.2,'休旅','前�
 'Honda CR-V':[1498,193,1550,14,5,'汽油',5,1.2,'休旅','前驅',57],'Honda HR-V':[1498,121,1250,16.8,5,'汽油',4,1,'休旅','前驅',40],'Honda ZR-V':[1993,184,1500,20.4,5,'油電',7,1.2,'休旅','前驅',57],'Ford Territory':[1497,170,1590,13.5,5,'汽油',4,1.2,'休旅','前驅',55],'Mazda CX-5':[2488,194,1650,13.4,5,'汽油',7,1.3,'休旅','四驅',58],
 'Hyundai Tucson':[1598,180,1550,13.3,5,'汽油',6,1.2,'休旅','前驅',54],'Kia Sportage':[1598,230,1720,16.8,5,'油電',7,1.3,'休旅','前驅',52],'Mitsubishi Xforce':[1499,105,1270,15.2,5,'汽油',3,.9,'休旅','前驅',42],'Subaru Crosstrek':[1995,152,1500,13,5,'汽油',6,1.3,'休旅','四驅',63],'Tesla Model Y':[0,299,1920,14.5,5,'電車',9,.6,'休旅','後驅',60],
 'Lexus NX':[1987,173,1640,14,5,'汽油',6,1.5,'休旅','前驅',55],'Mazda CX-30':[1998,156,1400,15.6,5,'汽油',7,1.1,'休旅','前驅',51],'Hyundai Custin':[1497,170,1650,12,7,'汽油',4,1.3,'MPV','前驅',64],'Toyota Sienna':[2487,247,2150,15,7,'油電',5,1.6,'MPV','前驅',68]};
-const BR={Suzuki:.72,BMW:.55,'Mercedes-Benz':.58,Audi:.53,Volvo:.58,Volkswagen:.55,Skoda:.55,Peugeot:.48,Citroen:.45,MG:.5,CMC:.65,Mini:.6,Porsche:.72,Jeep:.6,Alfa:.45,Land:.55,Toyota:.78,Lexus:.75,Honda:.72,Mazda:.66,Nissan:.58,Hyundai:.6,Kia:.6,Ford:.55,Mitsubishi:.62,Subaru:.6,Luxgen:.6,Foxtron:.6,Tesla:.66};
+const BR={Suzuki:.72,BMW:.55,'Mercedes-Benz':.58,Audi:.53,Volvo:.58,Volkswagen:.55,Skoda:.55,Peugeot:.48,Citroen:.45,MG:.5,CMC:.65,Mini:.6,Porsche:.72,Jeep:.6,Alfa:.45,Land:.55,Toyota:.78,Lexus:.75,Honda:.72,Mazda:.66,Nissan:.58,Hyundai:.6,Kia:.6,Ford:.55,Mitsubishi:.62,Subaru:.6,Luxgen:.6,Foxtron:.73,Tesla:.8};
 function taxOf(cc,truck){if(!cc)return 0;if(truck){const T=[[1200,1800,2880],[1800,2700,4800],[2400,3600,6180],[3000,4500,7200]].find(x=>cc<=x[0])||[0,5400,8640];return T[1]+T[2]}const L=[[1200,4320,2880],[1800,7120,4800],[2400,11230,6180],[3000,15210,7200],[4200,28220,8640]].find(x=>cc<=x[0])||[0,46170,9810];return L[1]+L[2]}
+// 動力型式對殘值的修正（沒有 8891 實際資料時才用）：電車電池老化、技術換代快，殘值掉得比較多
+const PTF={汽油:1,輕油電:1,柴油:1,'e-POWER':1.02,油電:1.03,電車:.82};
+// 電車牌照稅：免徵到 2030 年底，之後依馬力分級（2021 年公告級距，約略）
+const evTax=hp=>[[38,1620],[56,2160],[83,4320],[182,7120],[262,11230],[322,15210],[414,28220],[469,46170],[509,69690]].find(x=>hp<=x[0])?.[1]??117000;
+const buyY=()=>{const d=new Date();return d.getMonth()>=10?d.getFullYear()+1:d.getFullYear()};
 function retOf(c){ // 3 年保值率：有 8891 資料就用，沒有用品牌平均
   const r=(c.dep?.[0]?.[1]||[]).filter(x=>x[3]&&x[1]),y=new Date().getFullYear();
   if(r.length){const v=r.map(x=>{const age=Math.max(1,y-x[0]);return(x[1]/x[3])**(3/age)});return[Math.min(.95,v.reduce((a,b)=>a+b)/v.length),0]}
@@ -222,18 +227,21 @@ const PKP={roam:['到處跑玩家',{km:30000,use:['long','mtn','fun'],w:{oil:3,t
 const pk={body:'全部',drv:'不限',n:20,w:{oil:3,tax:1,keep:2,pow:4,cost:3,fun:4,rng:4,safe:3,room:2,comf:3,rel:3,park:1},bud:150,down:30,month:25000,km:30000,ppl:'5',chg:0,use:['long','mtn','fun'],yrs:5,gas:32.7,el:0,afford:0,open:1,pre:'roam',...load('carpick',{})};
 PKA.forEach(([k])=>{if(pk.w[k]==null)pk.w[k]=3});
 let pkLast=[];
-const PKS=[['m','綜合分數',r=>r.m,1],['min','價格',r=>r.min,0],['month','月負擔',r=>r.month,0],['perkm','每公里成本',r=>r.perkm,0],['range','續航',r=>r.range,1],['pw','動力',r=>r.pw,1],['fun','爽感',r=>r.s.fun,1],['ret','保值',r=>r.ret,1],['tax','稅金',r=>r.tax,0]];
+const PKS=[['m','綜合分數',r=>r.m,1],['min','價格',r=>r.min,0],['month','月負擔',r=>r.month,0],['perkm','每公里成本',r=>r.perkm,0],['range','續航',r=>r.range,1],['pw','動力',r=>r.pw,1],['fun','爽感',r=>r.s.fun,1],['retY','保值',r=>r.retY,1],['tax','稅金',r=>r.tax,0]];
 function pkRows(){
   const U=CARS.map((c,i)=>CP[c.q]&&{i,c,min:cmin(c),max:Math.max(...c.np.map(x=>x[1])),p:CP[c.q]}).filter(Boolean),seen=new Set(U.map(u=>u.c.q.toLowerCase()));
   (mkt?.cars||[]).forEach(r=>{if(seen.has(r[1].toLowerCase()))return;seen.add(r[1].toLowerCase());U.push({i:'m'+U.length,c:{n:r[0],q:r[1]},min:r[3],max:r[4],p:[r[5],r[6],r[7],r[8],r[9],r[10],r[11],r[12],r[2],r[13]||'前驅',r[14]||50]})});
-  const el=pk.el||(pk.chg?3:9);
+  const el=pk.el||(pk.chg?3:9),BD={};
+  // 同品牌有 8891 實際資料的油車，拿來當這個品牌的保值基準（比固定表準）
+  U.forEach(u=>{if(!u.p[0])return;const[v,e]=retOf(u.c);if(!e)(BD[pkBrand(u.c.n)]??=[]).push(v)});Object.keys(BD).forEach(b=>{const a=BD[b].sort((x,y)=>x-y);BD[b]=a[a.length>>1]});
   const rows=U.filter(u=>(pk.body==='全部'||u.p[8]===pk.body)).map(({i,c,min,max,p})=>{const[cc,hp,kg,eff,seat,ft,fun,mt,body,drive,cap]=p,ev=!cc,price=min*1e4,[ret,est]=retOf(c);
-    const energy=ev?pk.km/100*eff*el:pk.km/eff*pk.gas,tax=taxOf(cc,body==='貨卡'||seat<=3),dep=price*(1-ret)/3,maint=mt*1e4,run=energy+tax+maint,loan=Math.max(0,price-pk.down*1e4),pay=loan?loan*(.03/12)/(1-(1.0025)**-60):0;
+    const yrs=Math.max(1,pk.yrs||5),r3=est?Math.min(.9,(BD[pkBrand(c.n)]??ret)*(PTF[ft]??1)):ret,retY=r3**(yrs/3)*(ev&&yrs>8?.9:1),ex=ev?Math.max(0,Math.min(yrs,2030-buyY()+1)):0,evT=ev?evTax(hp):0;
+    const energy=ev?pk.km/100*eff*el:pk.km/eff*pk.gas,tax=ev?evT*(yrs-ex)/yrs:taxOf(cc,body==='貨卡'||seat<=3),dep=price*(1-retY)/yrs,maint=mt*1e4,run=energy+tax+maint,loan=Math.max(0,price-pk.down*1e4),pay=loan?loan*(.03/12)/(1-(1.0025)**-60):0;
     const range=Math.round(ev?cap/eff*100*.85:cap*eff*.9);
-    return{i,c,min,max,body,drive,cap,cc,hp,kg,eff,seat,ft,fun,ev,price,ret,est,energy,tax,maint,run,dep,pay,month:pay+run/12,pw:hp/kg*1000,range,rngS:ev?range*.75:range,tot:run+dep,perkm:(run+dep)/pk.km,s:{}}});
+    return{i,c,min,max,body,drive,cap,cc,hp,kg,eff,seat,ft,fun,ev,price,ret:r3,retY,yrs,ex,evT,est,energy,tax,maint,run,dep,pay,month:pay+run/12,pw:hp/kg*1000,range,rngS:ev?range*.75:range,tot:run+dep,perkm:(run+dep)/pk.km,s:{}}});
   if(!rows.length)return pkLast=rows;
   const norm=(k,ax,inv)=>{const v=rows.map(r=>r[k]),lo=Math.min(...v),hi=Math.max(...v);rows.forEach(r=>{const t=hi>lo?(r[k]-lo)/(hi-lo):.5;r.s[ax]=Math.round((inv?1-t:t)*100)})};
-  norm('energy','oil',1);norm('tax','tax',1);norm('ret','keep');norm('pw','pow');norm('tot','cost',1);norm('rngS','rng');
+  norm('energy','oil',1);norm('tax','tax',1);norm('retY','keep');norm('pw','pow');norm('tot','cost',1);norm('rngS','rng');
   rows.forEach(r=>{const b=pkBrand(r.c.n),pr=r.min,com=r.body==='商用'||r.body==='貨卡';
     r.safeR=cl((PKSAFE[b]??6)+(pr>=150?1:pr<70?-1:0)-(com?3:0));r.relR=cl(PKREL[b]??5);
     r.roomR=cl(r.seat>=7||r.body==='MPV'?9:r.body==='商用'?9:r.body==='貨卡'?7:r.body==='跑車'?1:r.body==='掀背'?3+(r.kg-1000)/300:r.body==='轎車'?5+(r.kg-1300)/250:5+(r.kg-1200)/200);
@@ -272,7 +280,7 @@ function pkCard(r){
   const ax=PKA.map(([k,t])=>[t,r.s[k],pk.w[k]]),good=ax.filter(x=>x[2]>=3).sort((a,b)=>b[1]-a[1]).slice(0,2),bad=ax.filter(x=>x[2]>=3).sort((a,b)=>a[1]-b[1]).slice(0,2).filter(x=>x[1]<50);
   const N=cnOf(r.c.q).slice(0,4);
   return`<div class="pkd"><div class="np"><span>${nf(r.min,1)}${r.max>r.min?'–'+nf(r.max,1):''} 萬</span><span>${r.ev?`電池 ${r.cap} 度`:`${nf(r.cc)} cc・油箱 ${r.cap} L`}</span><span>約 ${r.hp} 匹・${nf(r.kg)} kg</span><span>每噸 ${Math.round(r.pw)} 匹</span><span>${r.drive}・${r.seat} 人座</span><span>${r.ev?`約 ${r.eff} 度／百公里`:`約 ${r.eff} km/L`}</span><span>${r.ev?'充滿':'加滿'}約跑 ${nf(r.range)} km</span></div>
-  <div class="row"><span>每公里成本（含折舊）</span><b>${nf(r.perkm,1)} 元</b></div><div class="row"><span>一年 ${nf(pk.km)} km：${r.ev?'電':'油'}費</span><span>${nf(r.energy)}</span></div><div class="row"><span>牌照稅＋燃料費</span><span>${nf(r.tax)}${r.ev?'（免徵到 2030 年底）':''}</span></div><div class="row"><span>保養</span><span>約 ${nf(r.maint)}</span></div><div class="row"><span>折舊（3 年保值 ${Math.round(r.ret*100)}%${r.est?'，估':''}）</span><span>約 ${nf(r.dep)}／年</span></div><div class="row"><span>月負擔</span><span>車貸 ${nf(r.pay)} ＋ 養車 ${nf(r.run/12)} ＝ <b>${nf(r.month)}</b></span></div>
+  <div class="row"><span>每公里成本（含折舊）</span><b>${nf(r.perkm,1)} 元</b></div><div class="row"><span>一年 ${nf(pk.km)} km：${r.ev?'電':'油'}費</span><span>${nf(r.energy)}</span></div><div class="row"><span>牌照稅＋燃料費${r.ev?`（${r.yrs} 年平均）`:''}</span><span>${nf(r.tax)}</span></div>${r.ev?`<div class="s">電車牌照稅、貨物稅免徵到 2030 年底：${buyY()} 年買、開 ${r.yrs} 年，前 ${r.ex} 年免稅${r.yrs>r.ex?`，之後依馬力（約 ${r.hp} 匹）每年約 ${nf(r.evT)}`:''}。2030 年後電車可能另收公路養護費，金額未定，沒算進去。車價已經含貨物稅減免（完稅價 140 萬以內）。</div>`:''}<div class="row"><span>保養</span><span>約 ${nf(r.maint)}</span></div><div class="row"><span>折舊（開 ${r.yrs} 年後約剩 ${Math.round(r.retY*100)}%，${nf(r.price*r.retY/1e4,1)} 萬${r.est?'，估':''}）</span><span>約 ${nf(r.dep)}／年</span></div>${r.ev?`<div class="s">電車殘值掉得比油車快（電池老化、技術換代、二手買家怕電池），沒有實際二手資料時，同品牌油車的保值率再打 82 折估${r.yrs>8?'；開超過 8 年通常出了電池保固，再扣 1 成':''}。電池保固常見 8 年／16 萬公里，出保後換電池可能要數十萬。</div>`:/油電|e-POWER/.test(r.ft)?`<div class="s">油電殘值通常比同級汽油車好一點（省油、二手搶手），估算時多 3%。混動電池保固常見 8–10 年。</div>`:''}<div class="row"><span>月負擔</span><span>車貸 ${nf(r.pay)} ＋ 養車 ${nf(r.run/12)} ＝ <b>${nf(r.month)}</b></span></div>
   <div class="np" style="margin-top:8px"><span>安全 ${Math.round(r.safeR)}/10</span><span>空間 ${Math.round(r.roomR)}/10</span><span>舒適 ${Math.round(r.comfR)}/10</span><span>妥善＋據點 ${Math.round(r.relR)}/10</span><span>好停 ${Math.round(r.parkR)}/10</span></div><div class="s">這 5 項是依品牌、車價、車型、車重估的，買前以試駕和 TNCAP／Euro NCAP 為準。</div>
   ${good.length?`<div class="s" style="margin-top:8px">對你重要的項目裡：強在 <b class="fa">${good.map(x=>x[0]+' '+x[1]).join('、')}</b>${bad.length?`；弱在 <b class="late">${bad.map(x=>x[0]+' '+x[1]).join('、')}</b>`:''}（100 分是清單裡最好）</div>`:''}
   ${N.length?`<div style="margin-top:8px"><b>最新消息</b>${N.map(x=>cnRow(x)).join('')}</div>`:''}<div class="gal" data-gq="${esc(r.c.q)}"></div>
@@ -284,7 +292,7 @@ function pkRivals(sel){const w=Math.max(15,sel.min*.25);return pkLast.filter(r=>
 function pkCmp(L){
   const f=(t,g,best,fmt)=>{const v=L.map(g),bv=best?Math[best](...v.filter(x=>x!=null)):null;return`<tr><th>${t}</th>${v.map(x=>`<td class="${best&&x===bv&&L.length>1?'best':''}">${x==null?'–':fmt?fmt(x):x}</td>`).join('')}</tr>`};
   return`<div class="cmpw"><table class="cmp"><tr><th></th>${L.map((r,i)=>`<th class="${i?'':'me'}">${esc(r.c.n.replace(/（電車）/,''))}</th>`).join('')}</tr>
-  ${f('綜合分數',r=>r.m,'max')}${f('全體名次',r=>r.rk,'min',x=>'第 '+x)}${f('價格起（萬）',r=>r.min,'min',x=>nf(x,1))}${f('月負擔',r=>Math.round(r.month),'min',nf)}${f('每公里（含折舊）',r=>+r.perkm.toFixed(1),'min',x=>nf(x,1))}${f('馬力',r=>r.hp,'max')}${f('每噸馬力',r=>Math.round(r.pw),'max')}${f('加滿跑（km）',r=>r.range,'max',nf)}${f('油耗',r=>r.ev?null:r.eff,'max',x=>x+' km/L')}${f('動力',r=>r.ft)}${f('驅動',r=>r.drive)}${f('座位',r=>r.seat)}
+  ${f('綜合分數',r=>r.m,'max')}${f('全體名次',r=>r.rk,'min',x=>'第 '+x)}${f('價格起（萬）',r=>r.min,'min',x=>nf(x,1))}${f('月負擔',r=>Math.round(r.month),'min',nf)}${f('每公里（含折舊）',r=>+r.perkm.toFixed(1),'min',x=>nf(x,1))}${f('馬力',r=>r.hp,'max')}${f('每噸馬力',r=>Math.round(r.pw),'max')}${f('加滿跑（km）',r=>r.range,'max',nf)}${f('油耗',r=>r.ev?null:r.eff,'max',x=>x+' km/L')}${f('稅金／年（平均）',r=>Math.round(r.tax),'min',nf)}${f('開 '+(pk.yrs||5)+' 年後剩',r=>Math.round(r.retY*100),'max',x=>x+'%')}${f('動力',r=>r.ft)}${f('驅動',r=>r.drive)}${f('座位',r=>r.seat)}
   ${PKA.map(([k,t])=>f(t+(pk.w[k]>=3?' ★':''),r=>r.s[k],'max')).join('')}${f('不符合',r=>r.why.join('、')||'—')}</table></div><div class="s">綠底＝這列最好；★ 是你設定在乎（3 分以上）的項目。分數 0–100 是跟全部車款比。</div>`;
 }
 function pkRes(){
