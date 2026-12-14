@@ -35,7 +35,8 @@ def tick(force=False):
         old = json.load(open(Q, encoding='utf-8'))
     except Exception:
         old = {}
-    before = json.dumps({k: old.get(k) for k in ('q', 'side', 'fired', 'alerts')}, sort_keys=True)
+    before = json.dumps({k: old.get(k) for k in ('q', 'side', 'fired', 'alerts', 'idx', 'news')}, sort_keys=True)
+    idx, news = old.get('idx', {}), old.get('news', {})
     q, side, fired, alerts = old.get('q', {}), old.get('side', {}), old.get('fired', {}), old.get('alerts', [])
     codes = [str(w['code']) for w in watch]
     if not codes: print('watch.json 沒有股票'); return False
@@ -87,6 +88,50 @@ def tick(force=False):
                                  d=today if days[-1] == ymd else days[-1].replace('-', ''), t=datetime.datetime.fromtimestamp(m.get('regularMarketTime', time.time()), TZ).strftime('%H:%M:%S'), src='yahoo')
         if not o.get('p'): print('抓不到', c)
 
+    # ---- 大盤：加權指數、櫃買指數（MIS 即時＋Yahoo 日線）----
+    j = get('https://mis.twse.com.tw/stock/api/getStockInfo.jsp?' + urllib.parse.urlencode({'ex_ch': 'tse_t00.tw|otc_o00.tw', 'json': 1, 'delay': 0, '_': int(time.time() * 1000)}), 'https://mis.twse.com.tw/stock/index.jsp')
+    for x in (j or {}).get('msgArray', []):
+        k = {'t00': 'TWSE', 'o00': 'OTC'}.get(x.get('c'))
+        if not k: continue
+        o = idx.setdefault(k, {})
+        o.update(n=x.get('n', k), p=num(x.get('z')) or num(x.get('y')), y=num(x.get('y')), h=num(x.get('h')), l=num(x.get('l')), v=num(x.get('v')), d=x.get('d', today), t=x.get('t', ''))
+    for k, sym in (('TWSE', '%5ETWII'), ('OTC', '%5ETWOII')):
+        o = idx.setdefault(k, {})
+        if o.get('histAt') == ymd: continue
+        jj = get(f'https://query1.finance.yahoo.com/v8/finance/chart/{sym}?interval=1d&range=6mo', tries=2)
+        r = ((jj or {}).get('chart') or {}).get('result')
+        if r and r[0].get('timestamp'):
+            cl = r[0]['indicators']['quote'][0]['close']
+            o['hist'] = [[datetime.datetime.fromtimestamp(t, TZ).strftime('%Y-%m-%d'), round(v, 2)] for t, v in zip(r[0]['timestamp'], cl) if v][-120:]
+            o['histAt'] = ymd
+            if not o.get('p'): o.update(p=o['hist'][-1][1], y=o['hist'][-2][1] if len(o['hist']) > 1 else None, d=o['hist'][-1][0].replace('-', ''))
+    # ---- 新聞：大盤＋每檔，一小時最多抓一次（Google 新聞） ----
+    if news.get('_at', 0) < time.time() - 3500:
+        import xml.etree.ElementTree as ET, html as H, email.utils as EU, re as RE
+        def rss(qq):
+            try:
+                x = ET.fromstring(jar.open(urllib.request.Request('https://news.google.com/rss/search?' + urllib.parse.urlencode({'q': qq + ' when:3d', 'hl': 'zh-TW', 'gl': 'TW', 'ceid': 'TW:zh-Hant'}), headers=UA), timeout=30).read())
+            except Exception as e:
+                print('新聞', qq, e); return None
+            L, seen = [], set()
+            for it in x.iter('item'):
+                t = H.unescape(it.findtext('title') or ''); sname = it.findtext('source') or ''
+                if sname and t.endswith(' - ' + sname): t = t[:-len(sname) - 3]
+                kk = RE.sub(r'\W', '', t)[:16]
+                if kk in seen: continue
+                seen.add(kk)
+                try: d = EU.parsedate_to_datetime(it.findtext('pubDate')).astimezone(TZ).strftime('%Y-%m-%d %H:%M')
+                except Exception: continue
+                L.append({'t': t, 's': sname, 'u': it.findtext('link'), 'd': d})
+            return sorted(L, key=lambda a: a['d'], reverse=True)[:6]
+        m = rss('台股 加權指數 收盤')
+        if m is not None: news['mkt'] = m
+        for w in watch:
+            nm = (w.get('name') or '').replace('*', '')
+            r = rss(f'"{nm}" {w["code"]}') if nm else None
+            if r is not None: news[str(w['code'])] = r
+            time.sleep(1)
+        news['_at'] = int(time.time())
     # ---- 提醒 ----
     def push(title, msg, c, up):
         alerts.insert(0, {'id': f'{c}-{int(time.time())}-{len(alerts)}', 'c': c, 't': int(time.time() * 1000), 'title': title, 'm': msg, 'up': up})
@@ -132,7 +177,7 @@ def tick(force=False):
 
     for c in list(q):
         if c not in codes: q.pop(c); side.pop(c, None); fired.pop(c, None)
-    out = {'q': q, 'side': side, 'fired': fired, 'alerts': alerts[:60]}
+    out = {'q': q, 'side': side, 'fired': fired, 'alerts': alerts[:60], 'idx': idx, 'news': {k: v for k, v in news.items() if k in codes or k in ('mkt', '_at')}}
     if json.dumps(out, sort_keys=True) != before:
         out['at'] = int(time.time() * 1000)
         json.dump(out, open(Q, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
