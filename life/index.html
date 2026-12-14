@@ -491,6 +491,7 @@ const PHP={all:['全能',{bat:3,cam:3,perf:3,price:3,light:2,chg:2,dur:3}],bat:[
 let ph=load('ph',{w:{...PHP.work[1]},os:'',max:50000,sort:'m'}),phd=null;ph.w.cam??=1;if(ph.max===50000)ph.max=60000;
 const phH=x=>x.ga??x.tg??(x.mah?x.mah/360:null),phHsrc=x=>x.ga?'GSMArena 實測':x.tg?'Tom\'s Guide 實測':x.mah?'只看容量估':'無資料';
 const ipS=s=>!s?50:/69/.test(s)?100:/68/.test(s)?80:/67/.test(s)?65:/6[45]/.test(s)?40:50;
+const phBr=x=>/^POCO|^Xiaomi/.test(x.n)?'小米／POCO':/^榮耀/.test(x.n)?'榮耀':x.n.split(' ')[0].replace('Samsung','三星').replace('Apple','Apple');
 function phRows(){
   const R=PH.filter(x=>!x.mine).map(x=>{const h=phH(x),s={bat:h?Math.max(0,Math.min(100,(h-12)/(25-12)*100))*(x.ga||x.tg?1:.85):40,cam:(PHX[x.n]?.ct||5)*10,perf:x.pf*10,price:Math.max(0,Math.min(100,(50000-x.p)/(50000-8000)*100)),light:x.g?Math.max(0,Math.min(100,(250-x.g)/(250-160)*100)):50,chg:x.w?Math.min(100,x.w):50,dur:(ipS(x.ip)+(x.up?Math.min(100,x.up/7*100):50))/2};
     for(const k in s)s[k]=Math.round(s[k]);const W=ph.w,sw=Object.values(W).reduce((a,b)=>a+b,0)||1;return{x,h,s,m:Math.round(PHA.reduce((a,[k])=>a+W[k]*s[k],0)/sw)}});
@@ -503,6 +504,7 @@ function phBars(R,me){
   <details class="sf"><summary class="s">為什麼電池大不一定久？</summary><div class="s">續航＝電池容量 ÷ 平均耗電。處理器製程、螢幕、系統背景管理都會影響耗電。例：iPhone 17 只有 3692mAh，CNET 測試卻跟 7300mAh 的 OnePlus 15 並列第 2；Xiaomi 17T Pro 7000mAh 換到 21.7 小時，A57 5000mAh 只有 14 小時。所以同樣 5000mAh，S26 Ultra 比 A57 多撐 2.4 小時。<br>小時數是測試條件下的數字，你的實際使用（亮度、訊號、App）會不同，看相對排名比較準。</div></details></div>`;
 }
 function phCard(r){const x=r.x;return`<div class="pkc" data-ph="${esc(x.n)}"><div class="pkr"><span class="g"><b>${r.rk}. ${esc(x.n)}</b> <span class="s">${nf(x.p)} 元</span><br><span class="s">${esc(x.chip)}${x.mah?'・'+nf(x.mah)+'mAh':''}${x.g?'・'+x.g+'g':''}・續航 ${r.h?r.h.toFixed(1)+' h':'—'}${x.ga||x.tg?'':'（估）'}</span></span><span class="pkm"><b>${r.m}</b></span></div>
+  ${(h=>h?`<div style="margin:-2px 2px 8px"><div style="position:relative;height:10px;border-radius:5px;background:var(--soft)"><div style="height:10px;border-radius:5px;width:${Math.min(100,h/26*100)}%;background:${x.ga||x.tg?'var(--acc)':'var(--line3)'}"></div><div title="你的 S24U" style="position:absolute;top:-3px;left:${13.82/26*100}%;width:2px;height:16px;background:var(--red)"></div></div><div class="s" style="font-size:12px">${x.ga||x.tg?'實測':'估'} ${Math.floor(h)}h${String(Math.round(h%1*60)).padStart(2,'0')}m・比你的 S24U ${h>=13.82?'多':'少'} ${Math.abs(h-13.82).toFixed(1)} 小時</div></div>`:'<div class="s" style="margin:0 2px 8px">續航：沒有資料</div>')(r.h)}
   <div class="pkbar">${PHA.map(([k,t])=>`<span title="${t} ${r.s[k]}"><i style="height:${Math.max(4,r.s[k]*.28)}px;background:${ph.w[k]>=3?'var(--acc)':'var(--line3)'}"></i><b>${t[0]}</b></span>`).join('')}</div></div>`}
 function phDet(n){
   const R=phRows(),r=R.find(r=>r.x.n===n),x=r.x,row=(a,b,s)=>b==null||b===''?'':`<div class="row"><span class="s">${a}</span><span style="text-align:right">${b}${s?`<br><span class="s">${s}</span>`:''}</span></div>`;
@@ -548,17 +550,20 @@ function phPK(){
 
 VIEW.phone=()=>{
   if(phd){$('v').innerHTML=phDet(phd);document.querySelectorAll('#v [data-gq]').forEach(g=>gallery(g.dataset.gq,g,!!g.dataset.any));return}
-  let R=phRows();const F=R.filter(r=>(!ph.os||r.x.os===ph.os)&&r.x.p<=ph.max);
+  let R=phRows();const F=R.filter(r=>(!ph.os||r.x.os===ph.os)&&(!ph.br||phBr(r.x)===ph.br));
   const S={m:(a,b)=>b.m-a.m,h:(a,b)=>(b.h||0)-(a.h||0),p:(a,b)=>a.x.p-b.x.p,pf:(a,b)=>b.x.pf-a.x.pf}[ph.sort];F.sort(S);
   const seg=`<div class="seg">${[['list','全部挑選'],['pk','旗艦大 PK（比你的 S24U）']].map(([k,t])=>`<button class="${(ph.v||'pk')===k?'on':''}" data-phv="${k}">${t}</button>`).join('')}</div>`;
   if((ph.v||'pk')==='pk'){$('v').innerHTML=seg+phPK();return}
+  const brs=[...new Set(R.map(r=>phBr(r.x)))],B=PH.find(x=>x.mine),bh=B.ga;
   $('v').innerHTML=seg+`<h2>挑手機 <span class="s">SOGI 2026/11 熱門＋各家旗艦 ${PH.length-1} 支</span></h2>
-  <div class="box"><div class="chips">${Object.entries(PHP).map(([k,[t]])=>`<button class="b" data-php="${k}">${t}</button>`).join('')}</div>
+  <div class="box"><div class="chips">${['',...brs].map(b=>`<button class="b ${(ph.br||'')===b?'on':''}" data-phbr="${esc(b)}">${b||'全部廠牌'}（${b?R.filter(r=>phBr(r.x)===b).length:R.length}）</button>`).join('')}</div></div>
+  <details class="box" ${ph.br?'':'open'}><summary class="row" style="cursor:pointer"><b>挑選權重</b><span class="s">${Object.entries(ph.w).filter(([k,v])=>v>=4).map(([k])=>PHA.find(a=>a[0]===k)[1]).join('、')||'自訂'}</span></summary><div class="chips">${Object.entries(PHP).map(([k,[t]])=>`<button class="b" data-php="${k}">${t}</button>`).join('')}</div>
   ${PHA.map(([k,t])=>`<div class="row" style="padding:4px 0"><span style="min-width:52px">${t}</span><span class="chips" style="flex:1">${[0,1,2,3,4,5].map(v=>`<button class="b ${ph.w[k]===v?'on':''}" data-phw="${k}" data-v="${v}" style="min-width:34px;padding:4px 0">${v}</button>`).join('')}</span></div>`).join('')}
   <details class="sf"><summary class="s">每一項在算什麼</summary>${PHA.map(([k,t])=>`<div class="s" style="margin:3px 0"><b>${t}</b>：${PHD[k]}</div>`).join('')}</details>
   <div class="row"><span>系統</span><span class="chips">${[['','不限'],['A','Android'],['i','iPhone']].map(([k,t])=>`<button class="b ${ph.os===k?'on':''}" data-phos="${k}">${t}</button>`).join('')}</span></div>
-  <div class="row"><span>預算上限</span><span><input type="range" min="8000" max="60000" step="1000" value="${ph.max}" data-phmax style="width:180px"> <b>${nf(ph.max)}</b></span></div>
-  <div class="row"><span>排序</span><span class="chips">${[['m','分數'],['h','續航'],['p','價格'],['pf','效能']].map(([k,t])=>`<button class="b ${ph.sort===k?'on':''}" data-phs="${k}">${t}</button>`).join('')}</span></div></div>
+
+  </details>
+  <div class="box" style="padding:10px 14px"><div class="row" style="border:0;padding:0"><span>排序</span><span class="chips">${[['h','續航'],['m','分數'],['p','價格'],['pf','效能']].map(([k,t])=>`<button class="b ${ph.sort===k?'on':''}" data-phs="${k}">${t}</button>`).join('')}</span></div></div>
   ${(()=>{const T=F.slice().sort((a,b)=>b.m-a.m).slice(0,3);if(!T.length)return'';const top=Object.entries(ph.w).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([k])=>PHA.find(a=>a[0]===k)[1]);return`<div class="box"><h3>我會推薦</h3><div class="s" style="margin-bottom:6px">照你最在乎的「${top.join('、')}」</div>${T.map((r,i)=>`<div data-ph="${esc(r.x.n)}" style="cursor:pointer;margin:6px 0"><b>${['🥇','🥈','🥉'][i]} ${esc(r.x.n)}</b> <span class="s">${nf(r.x.p)} 元・${r.m} 分</span><br><span class="s">${esc(PHX[r.x.n]?.vd||'')}</span></div>`).join('')}</div>`})()}
   <div class="s" style="margin:6px 2px">${F.length} 支符合。點一支看細節。</div>${F.map(phCard).join('')||'<div class="box s">沒有符合的，放寬預算或系統。</div>'}
   ${phBars(R)}
@@ -1322,6 +1327,7 @@ document.addEventListener('click',async e=>{
   if(d.php){ph.w={...PHP[d.php][1]};save('ph',ph);return draw()}
   if(d.phw){ph.w[d.phw]=+d.v;save('ph',ph);return draw()}
   if(d.phos!=null){ph.os=d.phos;save('ph',ph);return draw()}
+  if(d.phbr!=null){ph.br=d.phbr;if(d.phbr)ph.sort='h';save('ph',ph);return draw()}
   if(d.phv){ph.v=d.phv;save('ph',ph);return draw()}
   if(d.pks){ph.pks=d.pks;save('ph',ph);return draw()}
   if(d.phs){ph.sort=d.phs;save('ph',ph);return draw()}
