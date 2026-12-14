@@ -219,7 +219,7 @@ tool(){
 }};
 /* ===== 幫我挑車：七軸能力圖拉權重，加上需求與負擔能力 ===== */
 // [排氣量cc(電車0), 馬力ps, 車重kg, 油耗km/L 或電車 kWh/100km, 座位, 動力型式, 開起來爽(0-10 主觀), 年保養(萬), 車型, 驅動, 油箱L/電池kWh]
-const CP={'Nissan Qashqai':[1497,205,1520,19.5,5,'e-POWER',6,1.2,'休旅','前驅',55],'Nissan X-Trail':[1497,204,1580,14,5,'輕油電',5,1.3,'休旅','前驅',55],'Nissan Kicks':[1598,122,1160,16.9,5,'汽油',3,.9,'休旅','前驅',41],'Toyota Corolla Cross':[1798,140,1340,14.5,5,'汽油',3,1,'休旅','前驅',47],
+const CP={'Nissan Qashqai':[1497,205,1520,22.5,5,'e-POWER',6,1.2,'休旅','前驅',55],'Nissan X-Trail':[1497,204,1580,14,5,'e-POWER',5,1.3,'休旅','前驅',55],'Nissan Kicks':[1598,122,1160,16.9,5,'汽油',3,.9,'休旅','前驅',41],'Toyota Corolla Cross':[1798,140,1340,14.5,5,'汽油',3,1,'休旅','前驅',47],
 'Luxgen n7':[0,231,1960,15.5,5,'電車',7,.5,'休旅','前驅',60],'Foxtron Bria':[0,200,1800,14,5,'電車',6,.5,'休旅','後驅',42.6],'Toyota RAV4':[2487,226,1650,21,5,'油電',5,1.2,'休旅','前驅',55],'Toyota Yaris Cross':[1496,106,1170,17.6,5,'汽油',3,.9,'休旅','前驅',42],'Toyota Corolla Altis':[1798,140,1300,15.6,5,'汽油',3,1,'轎車','前驅',50],
 'Honda CR-V':[1498,193,1550,14,5,'汽油',5,1.2,'休旅','前驅',57],'Honda HR-V':[1498,121,1250,16.8,5,'汽油',4,1,'休旅','前驅',40],'Honda ZR-V':[1993,184,1500,20.4,5,'油電',7,1.2,'休旅','前驅',57],'Ford Territory':[1497,170,1590,13.5,5,'汽油',4,1.2,'休旅','前驅',55],'Mazda CX-5':[2488,194,1650,13.4,5,'汽油',7,1.3,'休旅','四驅',58],
 'Hyundai Tucson':[1598,180,1550,13.3,5,'汽油',6,1.2,'休旅','前驅',54],'Kia Sportage':[1598,230,1720,16.8,5,'油電',7,1.3,'休旅','前驅',52],'Mitsubishi Xforce':[1499,105,1270,15.2,5,'汽油',3,.9,'休旅','前驅',42],'Subaru Crosstrek':[1995,152,1500,13,5,'汽油',6,1.3,'休旅','四驅',63],'Tesla Model Y':[0,299,1920,14.5,5,'電車',9,.6,'休旅','後驅',60],
@@ -415,6 +415,32 @@ function undervalued(){
   ${hotWeak.length?`<h3 style="margin:10px 0 4px">熱門但對你來說要看清楚</h3><div class="box">${hotWeak.map(({r,w})=>`<div class="pkc" data-cd="${esc(r.c.q)}"><div class="pkr"><span class="g"><b>${esc(r.c.n)}</b><br><span class="s">在你在乎的「${w[0]}」只有 ${w[1]} 分</span></span><span class="pkm"><b>${r.m}</b></span></div></div>`).join('')}</div>`:''}
   <details class="box"><summary class="row" style="cursor:pointer"><b>大家為什麼這樣挑？</b><span class="s">數據之外的 7 個原因</span></summary>${WHY.map(([t,d,e])=>`<div style="margin:8px 0"><b>${t}</b>：${d}<br><span class="s">${e}</span></div>`).join('')}</details>`;
 }
+/* ===== 開起來：動力類型通則（每台都有）＋ 查證過的單車資料（有才顯示）＋ 試駕清單（存這台） ===== */
+const PTX={
+ 'e-POWER':{t:'增程式（引擎只發電、馬達驅動）',feel:'起步和市區像電動車，安靜、線性。電池小（約 2 度），全力加速時要等引擎拉轉速一起供電，會有一下「接力」；引擎聲跟車速不同步，有人介意。',eff:'市區最省；高速定速能量要「引擎→發電→馬達」轉兩手，油耗會明顯比官方差。',tax:'稅照引擎排氣量，馬力大稅金小。',ex:'例：Qashqai 馬達 205 匹，但照 1.5L 繳稅 7,120。',chk:['全油門起步到 60：有沒有「緩一下再推」','80→120 超車：推力夠不夠、引擎聲大不大','連續爬坡或電量低時會不會沒力','110 定速時引擎是不是一直在轉、吵不吵','單踏板／回充強度順不順']},
+ '油電':{t:'全油電（Toyota THS、Honda e:HEV 這類）',feel:'低速大多用馬達，安靜。Toyota 是行星齒輪無段變速，重踩會有「轉速先衝上去、車速慢慢跟」的橡皮筋感；Honda e:HEV 低速像電車、高速引擎直接接上輪子。',eff:'市區最省；高速 Honda 系統因為引擎直驅，損耗較少。',tax:'照引擎排氣量。',ex:'例：ZR-V 2.0 油電 牌照稅 11,230。',chk:['重踩加速有沒有橡皮筋感（轉速衝、車速沒跟上）','引擎啟動時的震動和聲音','80→120 超車','110 定速噪音','煞車腳感：回充轉成碟煞時會不會不連續']},
+ '輕油電':{t:'輕油電（48V 小馬達輔助）',feel:'本質還是油車，馬達只幫起步、怠速熄火更平順。開起來跟同款汽油差不多。',eff:'比純油車省 5～15%，差距不如全油電。',tax:'照引擎排氣量。',ex:'例：一般 1.5T 輕油電，稅跟 1.5T 汽油一樣。',chk:['怠速熄火再啟動順不順','低速起步頓挫（雙離合要特別試）','80→120 超車','110 定速噪音']},
+ '汽油':{t:'汽油',feel:'渦輪小排氣量：中段扭力好、起步可能有「渦輪遲滯」（踩下去晚半拍才推）。自然進氣：線性但要拉高轉才有力。變速箱是關鍵：CVT 平順、雙離合低速可能頓、傳統自排最穩。',eff:'高速定速反而相對省，市區塞車最吃虧。',tax:'照排氣量。',ex:'例：1.5L 牌照稅 7,120、2.0L 11,230。',chk:['起步踩到底：有沒有晚半拍（渦輪遲滯）','低速走走停停：變速箱頓不頓','80→120 超車要不要降檔很久','110 定速轉速和噪音']},
+ '柴油':{t:'柴油',feel:'低轉扭力大，載重爬坡輕鬆；冷車和怠速聲音、震動比汽油大。',eff:'高速長途很省，短程常跑有積碳、DPF 再生問題。',tax:'照排氣量，燃料費柴油較低。',ex:'例：通勤 2 公里這種短程不適合柴油。',chk:['冷車發動的聲音和震動','怠速時方向盤、座椅抖不抖','低轉起步扭力','高速噪音']},
+ '電車':{t:'純電',feel:'一踩就有、加速直接；很安靜，所以胎噪和風切更明顯。電池重，懸吊通常偏硬、過坑感覺比較實。',eff:'電費便宜，但高速 110 以上電耗增加快，續航可能打 7～8 折。',tax:'牌照稅 2030 年底前免，之後預計照馬力分級。',ex:'例：205ps 若照馬力課，屬 184.8～265.9ps 級，11,230。',chk:['單踏板模式能不能調、停不停得順','胎噪、風切（高速特別明顯）','過坑懸吊硬不硬','後座地板高不高（電池墊高腳會抬）','車機：充電規劃、充電站導航']}};
+const ptOf=r=>/e-POWER/i.test(r.c.n+r.ft)?'e-POWER':PTX[r.ft]?r.ft:'汽油';
+const FEELD={
+ 'Nissan Qashqai':{bat:'2.1 kWh',rear:'後扭力樑（較單純、較省修；乘坐質感通常不如多連桿）',tire:'235/50 R19',acc:'0–100 7.6 秒（Sport 205 匹）',real:'ADAC 實測平均約 18.5 km/L（5.4L/100km），官方 22.5',noise:'第三代 e-Power 在 130 km/h 比上一代安靜 5.6 dB',note:'台灣版沒有全景天窗、只有前驅；電池保固 8 年或 16 萬公里。',src:[['8891','https://c.8891.com.tw/news/22985'],['癮車報','https://www.kingautos.net/371754'],['TVBS','https://cars.tvbs.com.tw/car-news/290936']]},
+ 'Honda ZR-V':{rear:'後多連桿',real:'日規 WLTC：市區 19.4、郊外／高速 21.7～24.7 km/L',note:'e:HEV 高速時引擎離合器接合直接驅動輪子，高速比 e-Power 少一層轉換損耗。',src:[['癮車報','https://www.kingautos.net/368982']]}};
+let drv=load('drive',{});
+function driveBox(r){
+  const k=ptOf(r),X=PTX[k],F=FEELD[r.c.q],D=drv[r.c.q]||{c:{},n:''},CK=X.chk.concat(['過坑、減速丘：懸吊硬不硬、後座彈不彈','後座：膝蓋空間、地板高度、椅背角度','視野：A 柱擋不擋、後窗、倒車','車機：開機速度、CarPlay／Android Auto、實體按鍵','駕駛輔助：跟車煞得順不順、車道置中會不會亂拉']),done=CK.filter((_,i)=>D.c[i]).length;
+  const f=(t,v)=>v?`<div class="row"><span class="s">${t}</span><span style="text-align:right">${esc(v)}</span></div>`:'';
+  return`<div class="box"><h3>開起來</h3>
+  <div style="margin:6px 0"><span class="ty" style="background:#5b5bd6">${X.t}</span></div>
+  <div style="margin:4px 0"><b>手感</b>：${X.feel}</div><div style="margin:4px 0"><b>油耗</b>：${X.eff}</div><div style="margin:4px 0"><b>稅</b>：${X.tax}<br><span class="s">${X.ex}</span></div>
+  <div class="s" style="margin-top:4px">上面是這種動力的通則，不是這台車的實測。</div>
+  ${F?`<div style="margin-top:10px"><b>這台查證過的資料</b>${f('電池',F.bat)}${f('後懸吊',F.rear)}${f('輪胎',F.tire)}${f('加速',F.acc)}${f('實際油耗',F.real)}${f('噪音',F.noise)}${F.note?`<div class="s" style="margin-top:4px">${esc(F.note)}</div>`:''}<div class="s">來源：${F.src.map(([t,u])=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`).join('、')}</div></div>`:`<div class="s" style="margin-top:8px">這台還沒有查證過的實測資料（中段加速、實際高速油耗、噪音、懸吊）。跟 Claude 說車名就會去查來補。</div>`}
+  <details class="sf" ${done?'open':''}><summary><b>試駕清單</b> <span class="s">${done}/${CK.length}・存在這台裝置</span></summary>
+  ${CK.map((t,i)=>`<label class="row" style="justify-content:flex-start;gap:10px;cursor:pointer"><input type="checkbox" class="ck" data-drv="${esc(r.c.q)}" data-i="${i}" ${D.c[i]?'checked':''}><span>${t}</span></label>`).join('')}
+  <textarea data-drvn="${esc(r.c.q)}" placeholder="試駕心得：哪裡喜歡、哪裡不行…" style="margin-top:6px">${esc(D.n||'')}</textarea>
+  <div class="s">寫完別忘了用上面「我的印象」加減分，排名才會反映。</div></details></div>`;
+}
 /* ===== 看車分頁：挑車／查車比較／車訊，每台車一個整頁詳細頁，口袋名單 ===== */
 let cstk=[];const openCar=q=>{if(cdet&&cdet!==q)cstk.push(cdet);cdet=q;draw();document.querySelector('main').scrollTop=0};
 let cv=load('cv','pick'),cdet=null,cfav=load('carfav',[]),cfq='',cfcf=0;
@@ -425,7 +451,7 @@ function carDet(q){
   pkRows();const r=rowOf(q),c=CARS.find(x=>x.q===q),n=r?.c.n||c?.n||q,rv=r?pkRivals(r):[],N=cnOf(q);
   return`<div class="r" style="margin-bottom:10px"><button class="b" data-a="cdback">← ${cstk.length?esc((rowOf(cstk.at(-1))?.c.n||cstk.at(-1)).replace(/（電車）/,'')):'返回'}</button><h1 class="g" style="font-size:22px;margin:0">${esc(n)}</h1>${favBtn(q)}</div>
   ${r?`<div class="box"><div class="r" style="gap:18px;align-items:baseline"><span><span class="s">綜合分數</span><br><b style="font-size:30px">${r.m}</b> <span class="s">全體第 ${r.rk} 名</span></span><span><span class="s">價格</span><br><b style="font-size:20px">${nf(r.min,1)}${r.max>r.min?'–'+nf(r.max,1):''} 萬</b></span><span><span class="s">月負擔</span><br><b style="font-size:20px;color:${r.month>pk.month?'var(--red)':'inherit'}">${nf(r.month)}</b></span></div>${r.why.length?`<div class="late" style="margin-top:6px">不符合你的條件：${r.why.join('、')}</div>`:''}<div class="s" style="margin-top:4px">分數用「挑車」分頁的權重算，改權重這裡會跟著變。</div></div>
-  ${feelBox(q)}<div class="box">${pkCard(r)}</div>${ucBox(r)}`:`<div class="box"><div class="gal" data-gq="${esc(q)}"></div>${carLinks(q)}</div>`}
+  ${feelBox(q)}${driveBox(r)}<div class="box">${pkCard(r)}</div>${ucBox(r)}`:`<div class="box"><div class="gal" data-gq="${esc(q)}"></div>${carLinks(q)}</div>`}
   ${c?`<div class="box"><h3 style="margin-bottom:6px">整理好的資料</h3>${curHTML(c)}</div>`:''}
   ${N.length>4?`<div class="box"><h3>全部新聞（近 30 天）</h3>${N.map(x=>cnRow(x)).join('')}</div>`:''}
   ${r?`<h2>同級比較</h2><div class="s" style="margin-bottom:6px">同樣是${r.body}、起價差 ±25% 的別牌車，共 ${rv.length} 台。</div>${rv.length?`<div class="box">${pkCmp([r,...rv.slice(0,5)])}</div><div class="box">${rowList(rv)}</div>`:'<div class="box s">這個價位、車型沒有其他廠牌的車。</div>'}`:''}`;
@@ -1137,6 +1163,8 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.target.id==='cq')document.querySelector('[data-a=carq]').click();if(e.key==='Enter'&&!e.isComposing&&e.target.id==='qt')document.querySelector('[data-a=qadd]').click()});
 document.addEventListener('click',e=>{if(e.target.closest('button,a,input,select,summary'))return;const u=e.target.closest('[data-ucq]');if(u){const x=ucL.find(y=>y.id===+u.dataset.ucid);if(x){ucS[x.q]={age:x.age,km:x.km,price:x.price,rate:x.rate};save('ucs',ucS)}openCar(u.dataset.ucq);return}const r=e.target.closest('[data-cd]');if(!r)return;openCar(r.dataset.cd)});
+document.addEventListener('change',e=>{const q=e.target.dataset?.drv;if(!q)return;const D=drv[q]||={c:{},n:''};if(e.target.checked)D.c[e.target.dataset.i]=1;else delete D.c[e.target.dataset.i];save('drive',drv);const sm=e.target.closest('details')?.querySelector('summary .s');if(sm)sm.textContent=sm.textContent.replace(/^\d+/,Object.keys(D.c).length)});
+{let tn=0;document.addEventListener('input',e=>{const q=e.target.dataset?.drvn;if(!q)return;(drv[q]||={c:{},n:''}).n=e.target.value;clearTimeout(tn);tn=setTimeout(()=>save('drive',drv),300)})}
 {let tf=0;document.addEventListener('input',e=>{if(!e.target.matches?.('[data-cfq]'))return;cfq=e.target.value;clearTimeout(tf);tf=setTimeout(()=>{const q=cfq.trim().toLowerCase().replace(/[\s-]/g,'');$('cfr').innerHTML=carFindRes(q?pkLast.filter(r=>(r.c.n+' '+r.c.q).toLowerCase().replace(/[\s-]/g,'').includes(q)):[])},200)})}
 const fresh=()=>{if(!topo||!(Date.now()-(sum[air.county]?.at||0)<15*6e4)||(tab==='air'&&!(Date.now()-all.at<15*6e4)))getAir()};
 addEventListener('resize',()=>{if(tab==='train')trPaint();if(tab==='air')paint()});
