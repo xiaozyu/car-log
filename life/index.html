@@ -262,12 +262,12 @@ function retOf(c){ // 3 年保值率：有 8891 資料就用，沒有用品牌�
   if(r.length){const v=r.map(x=>{const age=Math.max(1,y-x[0]);return(x[1]/x[3])**(3/age)});return[Math.min(.95,v.reduce((a,b)=>a+b)/v.length),0]}
   return[BR[c.n.split(' ')[0]]??.58,1];
 }
-let mkt=load('mkt',null);async function getMkt(){if(mkt&&mkt.cols?.includes('drive')&&Date.now()-mkt.got<864e5)return;try{const r=await fetch('car/market.json?t='+Date.now(),{cache:'no-store'});if(r.ok){mkt={...await r.json(),got:Date.now()};save('mkt',mkt);if(tab==='car')draw()}}catch{}}
+let mkt=load('mkt',null);async function getMkt(){getCat();if(mkt&&mkt.cols?.includes('drive')&&(mkt['更新']||'')>='2026-12-14'&&Date.now()-mkt.got<864e5)return;try{const r=await fetch('car/market.json?t='+Date.now(),{cache:'no-store'});if(r.ok){mkt={...await r.json(),got:Date.now()};save('mkt',mkt);if(tab==='car')draw()}}catch{}}
 const PKA=[['oil','油耗'],['tax','稅金'],['keep','保值'],['pow','動力'],['cost','養車費'],['fun','爽感'],['rng','續航'],['safe','安全'],['room','空間'],['comf','舒適'],['rel','妥善'],['park','好停']],
 // 安全、妥善（含維修據點）是品牌基準＋車價、車型修正的主觀估計
 PKSAFE={Volvo:10,'Mercedes-Benz':9,BMW:9,Audi:9,Lexus:9,Tesla:9,Subaru:9,Porsche:8,Toyota:8,Honda:8,Mazda:8,Hyundai:8,Kia:8,Volkswagen:8,Skoda:8,Land:8,Nissan:7,Ford:7,Peugeot:7,Citroen:7,Mini:7,Alfa:7,MG:7,Foxtron:7,Jeep:6,Mitsubishi:6,Suzuki:6,Luxgen:6,CMC:4},
 PKREL={Toyota:10,Lexus:10,Honda:9,Mazda:8,Suzuki:8,Mitsubishi:8,CMC:8,Nissan:7,Hyundai:7,Kia:7,Subaru:7,Porsche:7,Ford:6,Luxgen:6,Tesla:6,MG:6,Volkswagen:6,Skoda:6,BMW:6,'Mercedes-Benz':6,Volvo:6,Foxtron:5,Audi:5,Mini:5,Peugeot:4,Citroen:4,Jeep:4,Alfa:3,Land:3},
-pkBrand=n=>n.split(' ')[0].replace(/\d+$/,''),BRN={Land:'Land Rover',Alfa:'Alfa Romeo'},brName=b=>BRN[b]||b,cl=v=>Math.max(0,Math.min(10,v)),PKB=['全部','休旅','轎車','掀背','MPV','跑車','旅行','商用','貨卡'];
+pkBrand=n=>n.split(' ')[0].replace(/\d+$/,''),BRN={Land:'Land Rover',Alfa:'Alfa Romeo',Aston:'Aston Martin'},brName=b=>BRN[b]||b,cl=v=>Math.max(0,Math.min(10,v)),PKB=['全部','休旅','轎車','掀背','MPV','跑車','旅行','商用','貨卡'];
 const PKP={mine:['我的日常',{use:['city'],w:{oil:2,tax:3,keep:4,pow:2,cost:5,fun:2,rng:1,safe:3,room:2,comf:3,rel:4,park:3}}],roam:['到處跑玩家',{km:30000,use:['long','mtn','fun'],w:{oil:3,tax:1,keep:2,pow:4,cost:3,fun:4,rng:4,safe:3,room:2,comf:3,rel:3,park:1}}],save:['省錢通勤',{km:12000,use:['city'],w:{oil:5,tax:3,keep:3,pow:1,cost:5,fun:1,rng:1,safe:3,room:1,comf:2,rel:4,park:4}}],fam:['家庭出遊',{km:18000,use:['long'],ppl:'7',w:{oil:3,tax:2,keep:3,pow:2,cost:3,fun:1,rng:3,safe:5,room:5,comf:4,rel:3,park:1}}],work:['工作載貨',{km:25000,use:['work'],w:{oil:3,tax:3,keep:2,pow:1,cost:5,fun:0,rng:2,safe:2,room:5,comf:1,rel:5,park:2}}]};
 const pk={body:'全部',drv:'不限',n:20,w:{oil:3,tax:1,keep:2,pow:4,cost:3,fun:4,rng:4,safe:3,room:2,comf:3,rel:3,park:1},bud:150,down:30,month:25000,km:30000,ppl:'5',chg:0,use:['long','mtn','fun'],yrs:5,gas:32.7,el:0,afford:0,open:1,pre:'roam',...load('carpick',{})};
 PKA.forEach(([k])=>{if(pk.w[k]==null)pk.w[k]=3});
@@ -335,7 +335,7 @@ function pkCard(r){
   ${N.length?`<div style="margin-top:8px"><b>最新消息</b>${N.map(x=>cnRow(x)).join('')}</div>`:''}<div class="gal" data-gq="${esc(r.c.q)}"></div>
   ${carLinks(r.c.q)}</div>`;
 }
-const pkHit=r=>(!pk.br||pkBrand(r.c.n)===pk.br)&&(!pk.qs||(r.c.n+' '+r.c.q).toLowerCase().replace(/[\s-]/g,'').includes(pk.qs.toLowerCase().replace(/[\s-]/g,'')));
+const pkHit=r=>(!pk.br||rBrand(r)===pk.br)&&(!pk.qs||(r.c.n+' '+r.c.q).toLowerCase().replace(/[\s-]/g,'').includes(pk.qs.toLowerCase().replace(/[\s-]/g,'')));
 // 選了車款：它本身＋同車型、價格 ±25% 的別牌對手
 function pkRivals(sel){const w=Math.max(15,sel.min*.25);return pkLast.filter(r=>r!==sel&&r.body===sel.body&&Math.abs(r.min-sel.min)<=w&&pkBrand(r.c.n)!==pkBrand(sel.c.n)).sort((a,b)=>b.m-a.m)}
 function pkCmp(L){
@@ -440,6 +440,25 @@ function undervalued(){
   ${hotWeak.length?`<h3 style="margin:10px 0 4px">熱門但對你來說要看清楚</h3><div class="box">${hotWeak.map(({r,w})=>`<div class="pkc" data-cd="${esc(r.c.q)}"><div class="pkr"><span class="g"><b>${esc(r.c.n)}</b><br><span class="s">在你在乎的「${w[0]}」只有 ${w[1]} 分</span></span><span class="pkm"><b>${r.m}</b></span></div></div>`).join('')}</div>`:''}
   <details class="box"><summary class="row" style="cursor:pointer"><b>大家為什麼這樣挑？</b><span class="s">數據之外的 7 個原因</span></summary>${WHY.map(([t,d,e])=>`<div style="margin:8px 0"><b>${t}</b>：${d}<br><span class="s">${e}</span></div>`).join('')}</details>`;
 }
+/* ===== 全台新車目錄（U-CAR）：沒有完整規格的車也列出來，點進去看價格、級距、排氣量和規格頁 ===== */
+let catl=load('catl',null);async function getCat(){if(catl&&(catl['更新']||'')>='2026-12-14'&&Date.now()-catl.got<6048e5)return;try{const r=await fetch('car/catalog.json?t='+Date.now(),{cache:'no-store'});if(r.ok){catl={...await r.json(),got:Date.now()};save('catl',catl);catX=null;if(tab==='car')draw()}}catch{}}
+const nrm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[\s\-.·]/g,'');
+let catX=null,catXn=0;
+function catAll(){ // 每台目錄車款：{b,n,q,min,max,seg,cc0,cc1,tr,u,r(有評分就連到挑車的那台)}
+  if(!catl?.cars)return[];if(catX&&catXn===pkLast.length)return catX;
+  const by={};pkLast.forEach(r=>{by[nrm(r.c.q)]=r;by[nrm(r.c.n)]=r});const ali=catl.ali||{};
+  catX=catl.cars.map(a=>{const o=Object.fromEntries(catl.cols.map((k,i)=>[k,a[i]]));o.q=(o.b==='Land Rover'&&/^(Range Rover|Defender|Discovery)/.test(o.n)?'Land Rover ':o.b+' ')+o.n;if(o.n.startsWith(o.b+' '))o.q=o.n;
+    const k=ali[o.q];o.r=(k&&(by[nrm(k)]))||by[nrm(o.q)]||by[nrm(o.n)]||null;return o});catXn=pkLast.length;return catX;
+}
+const catOf=q=>catAll().find(o=>o.q===q),catBrand=o=>o.b,BRF={'Mercedes-Benz':'Benz',Land:'Land Rover',Range:'Land Rover',Alfa:'Alfa Romeo',Aston:'Aston Martin',Mustang:'Ford',Tourneo:'Ford',Town:'Toyota',J:'CMC'},
+rBrand=r=>{const o=catAll().find(o=>o.r?.c.q===r.c.q);return o?o.b:/Prado/.test(r.c.q)?'Toyota':BRF[pkBrand(r.c.n)]||BRF[pkBrand(r.c.q)]||pkBrand(r.c.q)},
+ccTxt=o=>o.cc1?nf(o.cc0)+(o.cc1>o.cc0?'–'+nf(o.cc1):'')+' cc':/電動/.test(o.seg)?'電動車':'—';
+const catCard=o=>`<div class="pkc" data-cd="${esc(o.q)}"><div class="pkr"><span class="g"><b>${esc(o.q)}</b> <span class="s">${nf(o.min,1)}${o.max>o.min?'–'+nf(o.max,1):''} 萬</span><br><span class="s">${esc(o.seg)}・${ccTxt(o)}${o.tr?`・${o.tr} 個等級`:''}</span></span><span class="s" style="text-align:right">規格未補<br>不評分</span></div></div>`;
+function catDet(o){
+  return`<div class="box"><div class="r" style="gap:18px;align-items:baseline"><span><span class="s">價格</span><br><b style="font-size:22px">${nf(o.min,1)}${o.max>o.min?'–'+nf(o.max,1):''} 萬</b></span><span><span class="s">級距</span><br><b>${esc(o.seg)}</b></span><span><span class="s">排氣量</span><br><b>${ccTxt(o)}</b></span>${o.tr?`<span><span class="s">等級</span><br><b>${o.tr} 個</b></span>`:''}</div>
+  <div class="s" style="margin-top:8px">這台在全台新車目錄裡，但還沒補馬力、車重、油耗，所以沒有參加挑車評分、也算不出養車成本。跟 Claude 說車名就會補上。</div>
+  <div class="r" style="margin-top:8px"><a class="b" href="${esc(o.u)}" target="_blank" rel="noopener">完整規格（U-CAR）</a><a class="b" href="https://www.google.com/search?q=${encodeURIComponent(o.q+' site:c.8891.com.tw')}" target="_blank" rel="noopener">8891</a></div></div>`;
+}
 /* ===== 開起來：動力類型通則（每台都有）＋ 查證過的單車資料（有才顯示）＋ 試駕清單（存這台） ===== */
 const PTX={
  'e-POWER':{t:'增程式（引擎只發電、馬達驅動）',feel:'起步和市區像電動車，安靜、線性。電池小（約 2 度），全力加速時要等引擎拉轉速一起供電，會有一下「接力」；引擎聲跟車速不同步，有人介意。',eff:'市區最省；高速定速能量要「引擎→發電→馬達」轉兩手，油耗會明顯比官方差。',tax:'稅照引擎排氣量，馬力大稅金小。',ex:'例：Qashqai 馬達 205 匹，但照 1.5L 繳稅 7,120。',chk:['全油門起步到 60：有沒有「緩一下再推」','80→120 超車：推力夠不夠、引擎聲大不大','連續爬坡或電量低時會不會沒力','110 定速時引擎是不是一直在轉、吵不吵','單踏板／回充強度順不順']},
@@ -476,16 +495,16 @@ function carDet(q){
   pkRows();const r=rowOf(q),c=CARS.find(x=>x.q===q),n=r?.c.n||c?.n||q,rv=r?pkRivals(r):[],N=cnOf(q);
   return`<div class="r" style="margin-bottom:10px"><button class="b" data-a="cdback">← ${cstk.length?esc((rowOf(cstk.at(-1))?.c.n||cstk.at(-1)).replace(/（電車）/,'')):'返回'}</button><h1 class="g" style="font-size:22px;margin:0">${esc(n)}</h1>${favBtn(q)}</div>
   ${r?`<div class="box"><div class="r" style="gap:18px;align-items:baseline"><span><span class="s">綜合分數</span><br><b style="font-size:30px">${r.m}</b> <span class="s">全體第 ${r.rk} 名</span></span><span><span class="s">價格</span><br><b style="font-size:20px">${nf(r.min,1)}${r.max>r.min?'–'+nf(r.max,1):''} 萬</b></span><span><span class="s">月負擔</span><br><b style="font-size:20px;color:${r.month>pk.month?'var(--red)':'inherit'}">${nf(r.month)}</b></span></div>${r.why.length?`<div class="late" style="margin-top:6px">不符合你的條件：${r.why.join('、')}</div>`:''}<div class="s" style="margin-top:4px">分數用「挑車」分頁的權重算，改權重這裡會跟著變。</div></div>
-  ${feelBox(q)}${driveBox(r)}<div class="box">${pkCard(r)}</div>${ucBox(r)}`:`<div class="box"><div class="gal" data-gq="${esc(q)}"></div>${carLinks(q)}</div>`}
+  ${feelBox(q)}${driveBox(r)}<div class="box">${pkCard(r)}</div>${ucBox(r)}`:`${catOf(q)?catDet(catOf(q)):''}<div class="box"><div class="gal" data-gq="${esc(q)}"></div>${carLinks(q)}</div>`}
   ${c?`<div class="box"><h3 style="margin-bottom:6px">整理好的資料</h3>${curHTML(c)}</div>`:''}
   ${N.length>4?`<div class="box"><h3>全部新聞（近 30 天）</h3>${N.map(x=>cnRow(x)).join('')}</div>`:''}
   ${r?`<h2>同級比較</h2><div class="s" style="margin-bottom:6px">同樣是${r.body}、起價差 ±25% 的別牌車，共 ${rv.length} 台。</div>${rv.length?`<div class="box">${pkCmp([r,...rv.slice(0,5)])}</div><div class="box">${rowList(rv)}</div>`:'<div class="box s">這個價位、車型沒有其他廠牌的車。</div>'}`:''}`;
 }
 function carFind(){
   const q=cfq.trim().toLowerCase().replace(/[\s-]/g,''),hit=q?pkLast.filter(r=>(r.c.n+' '+r.c.q).toLowerCase().replace(/[\s-]/g,'').includes(q)):[];
-  const favs=cfav.map(rowOf).filter(Boolean),brs=[...new Set(pkLast.map(r=>pkBrand(r.c.n)))].sort();
+  const favs=cfav.map(rowOf).filter(Boolean),CA=catAll(),co=CA.filter(o=>!o.r),brs=[...new Set([...pkLast.map(rBrand),...CA.map(catBrand)])].sort((a,b)=>a.localeCompare(b)),bn=b=>pkLast.filter(r=>rBrand(r)===b).length+co.filter(o=>catBrand(o)===b).length;
   return`<div class="box"><b>搜車名</b><div class="r" style="margin-top:6px"><input id="cfq" data-cfq value="${esc(cfq)}" placeholder="例：RAV4、ZR-V、Model Y" style="flex:1;min-width:0" autocomplete="off" enterkeyhint="search"></div><div id="cfr" style="margin-top:6px">${carFindRes(hit)}</div></div>
-  <div class="box"><b>選廠牌</b><select data-pkbr style="width:100%;margin-top:6px"><option value="">選一個廠牌，列出它全部車款</option>${brs.map(b=>`<option value="${esc(b)}" ${pk.br===b?'selected':''}>${esc(brName(b))}（${pkLast.filter(r=>pkBrand(r.c.n)===b).length}）</option>`).join('')}</select>${pk.br?`<div style="margin-top:8px">${rowList(pkLast.filter(r=>pkBrand(r.c.n)===pk.br).sort((a,b)=>b.m-a.m))}</div>`:''}</div>
+  <div class="box"><b>選廠牌</b><select data-pkbr style="width:100%;margin-top:6px"><option value="">選一個廠牌，列出它全部車款（共 ${pkLast.length+co.length} 款）</option>${brs.map(b=>`<option value="${esc(b)}" ${pk.br===b?'selected':''}>${esc(b)}（${bn(b)}）</option>`).join('')}</select>${pk.br?`<div style="margin-top:8px">${rowList(pkLast.filter(r=>rBrand(r)===pk.br).sort((a,b)=>b.m-a.m),'')}${(L=>L.length?`<div class="s" style="margin:10px 0 2px">還沒補規格、不參加評分的 ${L.length} 款：</div>${L.map(catCard).join('')}`:'')(co.filter(o=>catBrand(o)===pk.br).sort((a,b)=>a.min-b.min))}</div>`:''}<div class="s" style="margin-top:6px">目錄 ${CA.length} 款來自 U-CAR 新車目錄，其中 ${CA.length-co.length} 款已有完整規格、會評分。</div></div>
   ${hotBox()}${undervalued()}
   <h2>口袋名單 <span class="s">${favs.length} 台</span></h2>${favs.length?`${favs.length>1?`<div class="box">${pkCmp(favs)}</div>`:''}<div class="box">${rowList(favs)}</div>`:'<div class="box s">在任何車款按 ☆ 加入，這裡會並排比較，首頁也會顯示它們的新消息。</div>'}
   ${ucList()}
@@ -493,7 +512,8 @@ function carFind(){
 }
 function carFindRes(hit){
   if(!cfq.trim())return'<span class="s">打幾個字就會列出符合的車。清單裡沒有的車，也能直接查照片、評價、影片、中古。</span>';
-  return`${rowList(hit.slice(0,15),'清單裡沒有這台車')}${!hit.length||cfq.trim().length>2?`<div class="s" style="margin-top:6px">在網路上查「${esc(cfq.trim())}」：</div>${carLinks(cfq.trim())}`:''}`;
+  const q=nrm(cfq.trim()),ch=catAll().filter(o=>!o.r&&nrm(o.q).includes(q)).slice(0,10);
+  return`${hit.length||!ch.length?rowList(hit.slice(0,15),'清單裡沒有這台車'):''}${ch.map(catCard).join('')}${!hit.length||cfq.trim().length>2?`<div class="s" style="margin-top:6px">在網路上查「${esc(cfq.trim())}」：</div>${carLinks(cfq.trim())}`:''}`;
 }
 function carNews(){
   return`<div id="cnst" class="s" style="min-height:1em"></div><div id="cfeed">${cnFeed()}</div>
