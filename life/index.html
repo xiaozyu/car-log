@@ -1399,7 +1399,13 @@ function due(){
   if(tooth.last&&left(addM(tooth.last,6))<=0)return{t:'距離上次洗牙滿半年，可以約了'};return null;
 }
 function nav(){$('nav').innerHTML=[['home','首頁'],['air','空汙'],['train','火車'],['todo','待辦'],['card','刷卡'],['stock','股票'],['loan','信貸'],['mt','保養'],['car','看車'],['phone','手機'],['tooth','牙醫']].map(([k,t])=>`<button data-t="${k}" class="${k===tab?'on':''}">${t}${(k==='tooth'&&due())||(k==='todo'&&todo.some(t=>t.d&&left(t.d)<=0))||(k==='mt'&&mtAll().some(m=>m.lv===2))||(k==='stock'&&stkNew())||(k==='loan'&&loanDue())?'<i></i>':''}</button>`).join('')}
-function draw(only){if(only&&only!==tab&&!((only==='air'||only==='stock')&&tab==='home'))return;if(only&&tab==='home'&&document.activeElement?.matches('input,select'))return;nav();try{VIEW[tab]()}catch(e){console.error(e);$('v').innerHTML=`<div class="box"><b>這頁出錯了</b><div class="s" style="margin-top:6px">${esc(String(e?.message||e))}</div><div class="s">把這段截圖給 Claude 就能修；其他分頁照常可用。</div></div>`}}
+/* 手機返回鍵／返回手勢：每換一頁就記一筆瀏覽紀錄，按返回回到上一頁（含捲動位置），回到第一頁再按才離開 */
+const navK=()=>JSON.stringify([tab,phd,cdet,cstk,stkEd,cv,ph.v||'pk']);let navLast=null,navPop=false;
+function navSync(){const k=navK();if(k===navLast)return;const M=document.querySelector('main');
+  if(navLast!==null&&!navPop){history.replaceState({...history.state,k:navLast,y:M?.scrollTop||0},'');history.pushState({k},'')}else history.replaceState({...history.state,k},'');navLast=k}
+addEventListener('popstate',e=>{const S=e.state;if(!S?.k)return;try{[tab,phd,cdet,cstk,stkEd,cv,ph.v]=JSON.parse(S.k)}catch{return}navPop=true;draw();navPop=false;
+  const M=document.querySelector('main');requestAnimationFrame(()=>{M.scrollTop=S.y||0});if(tab==='train')trGo()});
+function draw(only){if(only&&only!==tab&&!((only==='air'||only==='stock')&&tab==='home'))return;if(only&&tab==='home'&&document.activeElement?.matches('input,select'))return;navSync();nav();try{VIEW[tab]()}catch(e){console.error(e);$('v').innerHTML=`<div class="box"><b>這頁出錯了</b><div class="s" style="margin-top:6px">${esc(String(e?.message||e))}</div><div class="s">把這段截圖給 Claude 就能修；其他分頁照常可用。</div></div>`}}
 const keepT=()=>{save('tooth',tooth);draw()};
 document.addEventListener('click',async e=>{
   const p=e.target.closest('[data-town],[data-cty]');if(p){const k=p.dataset.cty||p.dataset.town.split('|')[0];
