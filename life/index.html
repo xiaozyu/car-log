@@ -273,9 +273,22 @@ const pk={body:'全部',drv:'不限',n:20,w:{oil:3,tax:1,keep:2,pow:4,cost:3,fun
 PKA.forEach(([k])=>{if(pk.w[k]==null)pk.w[k]=3});
 let pkLast=[];
 const PKS=[['m','綜合分數',r=>r.m,1],['min','價格',r=>r.min,0],['month','月負擔',r=>r.month,0],['perkm','每公里成本',r=>r.perkm,0],['range','續航',r=>r.range,1],['pw','動力',r=>r.pw,1],['fun','爽感',r=>r.s.fun,1],['retY','保值',r=>r.retY,1],['tax','稅金',r=>r.tax,0]];
+// 同一車款有不同動力：挑車時拆成各自一列（價格、馬力、油耗、驅動都不同）。資料：U-CAR 車款頁，2026/10～12。油電馬力用系統／馬達輸出。
+const VAR={'Toyota Corolla Cross':[['汽油',80.9,91.5,1798,140,14.3,'汽油','前驅',0],['油電',84.9,98.9,1798,122,23.5,'油電','前驅',40]],
+'Toyota RAV4':[['油電 前驅',104,130,2487,229,24,'油電','前驅',0],['油電 四驅',133,139,2487,239,20.3,'油電','四驅',60]],
+'Toyota Camry':[['汽油',100.9,110.9,1987,171,16.3,'汽油','前驅',-80],['油電',112.9,125,2487,225,25.3,'油電','前驅',0]],
+'Honda CR-V':[['1.5T 汽油',99.9,109.9,1498,193,15,'汽油','前驅',0],['e:HEV 油電',122.9,129.9,1993,184,20.5,'油電','前驅',90]],
+'Honda HR-V':[['汽油',79.9,79.9,1498,121,16.3,'汽油','前驅',0],['e:HEV 油電',89.9,98.5,1498,131,23.5,'油電','前驅',80]],
+'Nissan X-Trail':[['1.5T 汽油',99.9,118.5,1497,204,16,'汽油','前驅',0],['e-Power 四驅',149.9,149.9,1497,213,17.5,'e-POWER','四驅',230]],
+'Kia Sportage':[['1.6T 油電',119.9,134.9,1598,235,20,'油電','前驅',80],['X-Line 汽油 四驅',138.9,138.9,1598,180,12.8,'汽油','四驅',70]],
+'Lexus NX':[['200 汽油',171,181,1987,173,15.8,'汽油','前驅',0],['350h 油電',207.5,257.5,2487,243,19.4,'油電','前驅',110],['350 渦輪 四驅',234,263,2393,279,11,'汽油','四驅',150]],
+'Mazda CX-60':[['2.5 汽油',129.9,139.9,2488,192,13.1,'汽油','後驅',0],['3.3T 四驅',171.9,171.9,3283,284,12.6,'汽油','四驅',150]]};
+const bq=q=>(q||'').split('｜')[0];
 function pkRows(){
   const U=CARS.map((c,i)=>CP[c.q]&&{i,c,min:cmin(c),max:Math.max(...c.np.map(x=>x[1])),p:CP[c.q]}).filter(Boolean),seen=new Set(U.map(u=>u.c.q.toLowerCase()));
   (mkt?.cars||[]).forEach(r=>{if(seen.has(r[1].toLowerCase()))return;seen.add(r[1].toLowerCase());U.push({i:'m'+U.length,c:{n:r[0],q:r[1]},min:r[3],max:r[4],p:[r[5],r[6],r[7],r[8],r[9],r[10],r[11],r[12],r[2],r[13]||'前驅',r[14]||50]})});
+  for(let j=U.length-1;j>=0;j--){const u=U[j],V=VAR[u.c.q];if(!V)continue;
+    U.splice(j,1,...V.map(([lb,mn,mx,cc,hp,eff,ft,dr,dk],k)=>{const p=[...u.p];p[0]=cc;p[1]=hp;p[2]=u.p[2]+dk;p[3]=eff;p[5]=ft;p[9]=dr;return{...u,i:u.i+'v'+k,min:mn,max:mx,p,c:{...u.c,n:u.c.n+' '+lb,q:u.c.q+'｜'+lb,base:u.c.q,vl:lb}}}))}
   const el=pk.el||(pk.chg?3:9),BD={};
   // 同品牌有 8891 實際資料的油車，拿來當這個品牌的保值基準（比固定表準）
   U.forEach(u=>{if(!u.p[0])return;const[v,e]=retOf(u.c);if(!e)(BD[pkBrand(u.c.n)]??=[]).push(v)});Object.keys(BD).forEach(b=>{const a=BD[b].sort((x,y)=>x-y);BD[b]=a[a.length>>1]});
@@ -332,8 +345,8 @@ function pkCard(r){
   <div class="row"><span>月負擔（現金流）</span><span>車貸 ${nf(r.pay)} ＋ 養車 ${nf(r.run/12)} ＝ <b>${nf(r.month)}</b></span></div>
   <div class="np ctag" style="margin-top:8px"><span class="t-sf">🛡 安全 ${Math.round(r.safeR)}/10</span><span class="t-bd">📦 空間 ${Math.round(r.roomR)}/10</span><span class="t-cf">🛋 舒適 ${Math.round(r.comfR)}/10</span><span class="t-rl">🔧 妥善＋據點 ${Math.round(r.relR)}/10</span><span class="t-pk">🅿 好停 ${Math.round(r.parkR)}/10</span></div><div class="s">這 5 項是依品牌、車價、車型、車重估的，買前以試駕和 TNCAP／Euro NCAP 為準。</div>
   ${good.length?`<div class="s" style="margin-top:8px">對你重要的項目裡：強在 <b class="fa">${good.map(x=>x[0]+' '+x[1]).join('、')}</b>${bad.length?`；弱在 <b class="late">${bad.map(x=>x[0]+' '+x[1]).join('、')}</b>`:''}（100 分是清單裡最好）</div>`:''}
-  ${N.length?`<div style="margin-top:8px"><b>最新消息</b>${N.map(x=>cnRow(x)).join('')}</div>`:''}<div class="gal" data-gq="${esc(r.c.q)}"></div>
-  ${carLinks(r.c.q)}</div>`;
+  ${N.length?`<div style="margin-top:8px"><b>最新消息</b>${N.map(x=>cnRow(x)).join('')}</div>`:''}<div class="gal" data-gq="${esc(bq(r.c.q))}"></div>
+  ${carLinks(bq(r.c.q))}</div>`;
 }
 const pkHit=r=>(!pk.br||rBrand(r)===pk.br)&&(!pk.qs||(r.c.n+' '+r.c.q).toLowerCase().replace(/[\s-]/g,'').includes(pk.qs.toLowerCase().replace(/[\s-]/g,'')));
 // 選了車款：它本身＋同車型、價格 ±25% 的別牌對手
@@ -434,8 +447,8 @@ function hotBox(){
 }
 function undervalued(){
   const H=hotQ(),ax=PKA.filter(([k])=>pk.w[k]>=3);
-  const L=pkLast.filter(r=>!H.has(r.c.q)&&!r.why.length&&r.rk<=40&&!/商用|貨卡/.test(r.body)).sort((a,b)=>b.m-a.m).slice(0,6);
-  const hotWeak=pkLast.filter(r=>H.has(r.c.q)).map(r=>{const w=ax.map(([k,t])=>[t,r.s[k]]).sort((a,b)=>a[1]-b[1])[0];return{r,w}}).filter(x=>x.w&&x.w[1]<40).slice(0,4);
+  const L=pkLast.filter(r=>!H.has(bq(r.c.q))&&!r.why.length&&r.rk<=40&&!/商用|貨卡/.test(r.body)).sort((a,b)=>b.m-a.m).slice(0,6);
+  const hotWeak=pkLast.filter(r=>H.has(bq(r.c.q))).map(r=>{const w=ax.map(([k,t])=>[t,r.s[k]]).sort((a,b)=>a[1]-b[1])[0];return{r,w}}).filter(x=>x.w&&x.w[1]<40).slice(0,4);
   return`<h2>被低估的好車 <span class="s">依你在「挑車」設的權重</span></h2><div class="box"><div class="s" style="margin-bottom:6px">符合你的條件、分數排前 40，但不在熱門榜上。少人買不代表不好，常是品牌知名度、據點少或行銷弱；反過來要注意二手比較難賣。</div>${L.length?L.map(r=>{const g=ax.map(([k,t])=>[t,r.s[k]]).sort((a,b)=>b[1]-a[1]).slice(0,2);return`<div class="pkc" data-cd="${esc(r.c.q)}"><div class="pkr"><span class="g"><b>${esc(r.c.n)}</b> <span class="s">${nf(r.min,1)} 萬起・第 ${r.rk} 名</span><br><span class="s">強在 ${g.map(x=>x[0]+' '+x[1]).join('、')}・保值 ${Math.round(r.retY*100)}%${r.est?'（估）':''}</span></span><span class="pkm"><b>${r.m}</b></span></div></div>`}).join(''):'<div class="s">目前條件下沒有找到。</div>'}</div>
   ${hotWeak.length?`<h3 style="margin:10px 0 4px">熱門但對你來說要看清楚</h3><div class="box">${hotWeak.map(({r,w})=>`<div class="pkc" data-cd="${esc(r.c.q)}"><div class="pkr"><span class="g"><b>${esc(r.c.n)}</b><br><span class="s">在你在乎的「${w[0]}」只有 ${w[1]} 分</span></span><span class="pkm"><b>${r.m}</b></span></div></div>`).join('')}</div>`:''}
   <details class="box"><summary class="row" style="cursor:pointer"><b>大家為什麼這樣挑？</b><span class="s">數據之外的 7 個原因</span></summary>${WHY.map(([t,d,e])=>`<div style="margin:8px 0"><b>${t}</b>：${d}<br><span class="s">${e}</span></div>`).join('')}</details>`;
@@ -443,7 +456,7 @@ function undervalued(){
 /* ===== 車款介紹（像業務介紹，但優缺點都講）：Claude 查證後一台台補在 car/intro.json ===== */
 let intro=load('intro',null);async function getIntro(){if(intro&&Date.now()-intro.got<6e5)return;try{const r=await fetch('car/intro.json?t='+Date.now(),{cache:'no-store'});if(r.ok){intro={...await r.json(),got:Date.now()};save('intro',intro);if(tab==='car'&&cdet)draw()}}catch{}}
 function introBox(q){
-  const I=intro?.cars?.[q];if(!I)return`<div class="box s">這台還沒有「車款介紹」（等級差異、版本、優缺點）。跟 Claude 說「介紹 ${esc(q)}」就會查好補上。</div>`;
+  const I=intro?.cars?.[bq(q)];if(!I)return`<div class="box s">這台還沒有「車款介紹」（等級差異、版本、優缺點）。跟 Claude 說「介紹 ${esc(bq(q))}」就會查好補上。</div>`;
   const li=a=>`<ul style="margin:4px 0 8px">${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
   return`<div class="box"><h3>車款介紹 <span class="s">${esc(I.at)} 整理</span></h3>
   <div style="margin:6px 0 8px;font-weight:600">${esc(I.one)}</div>
@@ -460,12 +473,12 @@ const nrm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').rep
 let catX=null,catXn=0;
 function catAll(){ // 每台目錄車款：{b,n,q,min,max,seg,cc0,cc1,tr,u,r(有評分就連到挑車的那台)}
   if(!catl?.cars)return[];if(catX&&catXn===pkLast.length)return catX;
-  const by={};pkLast.forEach(r=>{by[nrm(r.c.q)]=r;by[nrm(r.c.n)]=r});const ali=catl.ali||{};
+  const by={};pkLast.forEach(r=>{if(r.c.base){by[nrm(r.c.base)]??=r;return}by[nrm(r.c.q)]=r;by[nrm(r.c.n)]=r});const ali=catl.ali||{};
   catX=catl.cars.map(a=>{const o=Object.fromEntries(catl.cols.map((k,i)=>[k,a[i]]));o.q=(o.b==='Land Rover'&&/^(Range Rover|Defender|Discovery)/.test(o.n)?'Land Rover ':o.b+' ')+o.n;if(o.n.startsWith(o.b+' '))o.q=o.n;
     const k=ali[o.q];o.r=(k&&(by[nrm(k)]))||by[nrm(o.q)]||by[nrm(o.n)]||null;return o});catXn=pkLast.length;return catX;
 }
 const catOf=q=>catAll().find(o=>o.q===q),catBrand=o=>o.b,BRF={'Mercedes-Benz':'Benz',Land:'Land Rover',Range:'Land Rover',Alfa:'Alfa Romeo',Aston:'Aston Martin',Mustang:'Ford',Tourneo:'Ford',Town:'Toyota',J:'CMC'},
-rBrand=r=>{const o=catAll().find(o=>o.r?.c.q===r.c.q);return o?o.b:/Prado/.test(r.c.q)?'Toyota':BRF[pkBrand(r.c.n)]||BRF[pkBrand(r.c.q)]||pkBrand(r.c.q)},
+rBrand=r=>{const o=catAll().find(o=>o.r&&bq(o.r.c.q)===bq(r.c.q));return o?o.b:/Prado/.test(r.c.q)?'Toyota':BRF[pkBrand(r.c.n)]||BRF[pkBrand(r.c.q)]||pkBrand(r.c.q)},
 ccTxt=o=>o.cc1?nf(o.cc0)+(o.cc1>o.cc0?'–'+nf(o.cc1):'')+' cc':/電動/.test(o.seg)?'電動車':'—';
 const catCard=o=>`<div class="pkc" data-cd="${esc(o.q)}"><div class="pkr"><span class="g"><b>${esc(o.q)}</b> <span class="s">${nf(o.min,1)}${o.max>o.min?'–'+nf(o.max,1):''} 萬</span><br><span class="s">${esc(o.seg)}・${ccTxt(o)}${o.tr?`・${o.tr} 個等級`:''}</span></span><span class="s" style="text-align:right">規格未補<br>不評分</span></div></div>`;
 function catDet(o){
@@ -501,7 +514,7 @@ function carExplain(r){
   return L.map(([t,v])=>`<div style="margin:6px 0"><b>${t}</b>：${v}</div>`).join('');
 }
 function driveBox(r){
-  const k=ptOf(r),X=PTX[k],F=FEELD[r.c.q],D=drv[r.c.q]||{c:{},n:''},CK=X.chk.concat(['過坑、減速丘：懸吊硬不硬、後座彈不彈','後座：膝蓋空間、地板高度、椅背角度','視野：A 柱擋不擋、後窗、倒車','車機：開機速度、CarPlay／Android Auto、實體按鍵','駕駛輔助：跟車煞得順不順、車道置中會不會亂拉']),done=CK.filter((_,i)=>D.c[i]).length;
+  const k=ptOf(r),X=PTX[k],F=FEELD[bq(r.c.q)],D=drv[r.c.q]||{c:{},n:''},CK=X.chk.concat(['過坑、減速丘：懸吊硬不硬、後座彈不彈','後座：膝蓋空間、地板高度、椅背角度','視野：A 柱擋不擋、後窗、倒車','車機：開機速度、CarPlay／Android Auto、實體按鍵','駕駛輔助：跟車煞得順不順、車道置中會不會亂拉']),done=CK.filter((_,i)=>D.c[i]).length;
   const f=(t,v)=>v?`<div class="row"><span class="s">${t}</span><span style="text-align:right">${esc(v)}</span></div>`:'';
   return`<div class="box"><h3>這台車</h3>${carExplain(r)}
   <div class="s" style="margin-top:4px">以上用這台的規格數字算的，不是試駕實測。</div>
@@ -516,11 +529,12 @@ function driveBox(r){
 let cstk=[];const openCar=q=>{if(cdet&&cdet!==q)cstk.push(cdet);cdet=q;getIntro();draw();document.querySelector('main').scrollTop=0};
 let cv=load('cv','pick'),cdet=null,cfav=load('carfav',[]),cfq='',cfcf=0;
 const isFav=q=>cfav.includes(q),favBtn=q=>`<button class="favb ${isFav(q)?'on':''}" data-fav="${esc(q)}" aria-label="${isFav(q)?'移出':'加入'}口袋名單" title="口袋名單">${isFav(q)?'★':'☆'}</button>`;
-const rowOf=q=>pkLast.find(r=>r.c.q===q),rowList=(L,empty)=>L.length?L.map((r,n)=>`<div class="pkc" data-cd="${esc(r.c.q)}">${pkSum(r,n)}</div>`).join(''):`<div class="s">${empty||'沒有車款'}</div>`;
+const rowOf=q=>pkLast.find(r=>r.c.q===q)||pkLast.find(r=>r.c.base===q),rowList=(L,empty)=>L.length?L.map((r,n)=>`<div class="pkc" data-cd="${esc(r.c.q)}">${pkSum(r,n)}</div>`).join(''):`<div class="s">${empty||'沒有車款'}</div>`;
 function curHTML(c){return`${depBox(c)}<dl>${c.spec.map(x=>`<dt>${esc(x[0])}</dt><dd>${esc(x[1])}${x[2]?` <a class="s" href="${esc(x[2])}" target="_blank" rel="noopener">來源</a>`:''}</dd>`).join('')}</dl>${c.tip?`<div class="al" style="margin:8px 0">${esc(c.tip)}</div>`:''}<b>車友實際回饋</b><ul>${c.fb.map(x=>`<li>${esc(x[0])}${x[2]?` <a class="s" href="${esc(x[2])}" target="_blank" rel="noopener">${esc(x[1])}</a>`:''}</li>`).join('')}</ul>`}
 function carDet(q){
-  pkRows();const r=rowOf(q),c=CARS.find(x=>x.q===q),n=r?.c.n||c?.n||q,rv=r?pkRivals(r):[],N=cnOf(q);
+  pkRows();const r=rowOf(q),c=CARS.find(x=>x.q===bq(q)),VS=r?.c.base?pkLast.filter(x=>x.c.base===r.c.base).sort((a,b)=>a.min-b.min):[],n=r?.c.n||c?.n||q,rv=r?pkRivals(r):[],N=cnOf(q);
   return`<div class="r" style="margin-bottom:10px"><button class="b" data-a="cdback">← ${cstk.length?esc((rowOf(cstk.at(-1))?.c.n||cstk.at(-1)).replace(/（電車）/,'')):'返回'}</button><h1 class="g" style="font-size:22px;margin:0">${esc(n)}</h1>${favBtn(q)}</div>
+  ${VS.length>1?`<div class="chips" style="margin:-2px 0 10px"><span class="s" style="align-self:center">動力版本：</span>${VS.map(x=>`<button class="b ${x===r?'on':''}" data-vq="${esc(x.c.q)}">${esc(x.c.vl)}・${nf(x.min,1)} 萬起・${x.m} 分</button>`).join('')}</div>`:''}
   ${r?`<div class="box"><div class="r" style="gap:18px;align-items:baseline"><span><span class="s">綜合分數</span><br><b style="font-size:30px">${r.m}</b> <span class="s">全體第 ${r.rk} 名</span></span><span><span class="s">價格</span><br><b style="font-size:20px">${nf(r.min,1)}${r.max>r.min?'–'+nf(r.max,1):''} 萬</b></span><span><span class="s">月負擔</span><br><b style="font-size:20px;color:${r.month>pk.month?'var(--red)':'inherit'}">${nf(r.month)}</b></span></div>${r.why.length?`<div class="late" style="margin-top:6px">不符合你的條件：${r.why.join('、')}</div>`:''}<div class="s" style="margin-top:4px">分數用「挑車」分頁的權重算，改權重這裡會跟著變。</div></div>
   ${introBox(q)}${feelBox(q)}${driveBox(r)}<div class="box">${pkCard(r)}</div>${ucBox(r)}`:`${catOf(q)?catDet(catOf(q)):''}${introBox(q)}<div class="box"><div class="gal" data-gq="${esc(q)}"></div>${carLinks(q)}</div>`}
   ${c?`<div class="box"><h3 style="margin-bottom:6px">整理好的資料</h3>${curHTML(c)}</div>`:''}
@@ -552,7 +566,7 @@ let cnews=load('carnews',{at:0,got:0,m:{}}),cnBusy=false,cnF='all';
 const CNT={price:['價格','#b3261e'],new:['新車','#1f5f9c'],recall:['召回','#7a4a12'],test:['試駕','#3c6c57']};
 const cnAge=d=>(Date.now()-new Date(d.replace(' ','T')+':00+08:00'))/864e5,cnD=d=>{const a=cnAge(d);return a<1?'今天':a<2?'昨天':+d.slice(5,7)+'/'+ +d.slice(8,10)};
 const cnTags=x=>(x.k||[]).map(k=>`<span class="ty" style="background:${CNT[k][1]}">${CNT[k][0]}</span>`).join(''),cnRow=(x,car)=>`<a class="row cnr" href="${esc(x.u)}" target="_blank" rel="noopener"><span class="g">${car?`<b>${esc(car)}</b>　`:''}${cnTags(x)} ${esc(x.t)}<br><span class="s">${cnD(x.d)}　${esc(x.s)}</span></span></a>`;
-const cnOf=q=>cnews.m?.[q]?.x||[],cnNew=q=>cnOf(q).filter(x=>cnAge(x.d)<7).length;
+const cnOf=q=>cnews.m?.[bq(q)]?.x||[],cnNew=q=>cnOf(q).filter(x=>cnAge(x.d)<7).length;
 function cnFeed(){
   const all=[],seen=new Set();Object.values(cnews.m||{}).forEach(v=>v.x.forEach(x=>{const k=x.t.replace(/\W/g,'').slice(0,18);if(!seen.has(k)){seen.add(k);all.push([x,v.n])}}));
   const L=all.filter(([x])=>cnF==='all'||x.k.includes(cnF)).sort((a,b)=>b[0].d.localeCompare(a[0].d)).slice(0,20);
@@ -1193,6 +1207,7 @@ document.addEventListener('click',async e=>{
   if(d.cv){cv=d.cv;cdet=null;cstk=[];save('cv',cv);draw();document.querySelector('main').scrollTop=0;return}
   if(d.fav){const q=d.fav;cfav=isFav(q)?cfav.filter(x=>x!==q):[...cfav,q];save('carfav',cfav);document.querySelectorAll(`[data-fav="${CSS.escape(q)}"]`).forEach(x=>{x.classList.toggle('on',isFav(q));x.textContent=isFav(q)?'★':'☆'});if(cv==='find'&&!cdet)draw();return}
   if(d.me){const k=d.me,v=d.v;if(k==='sp')me.sports=me.sports.includes(v)?me.sports.filter(x=>x!==v):[...me.sports,v];else me[k]=v;save('me',me);return draw()}
+  if(d.vq){cdet=d.vq;return draw()}
   if(d.feel!=null){cfeel[d.q]=+d.feel;if(!cfeel[d.q])delete cfeel[d.q];save('carfeel',cfeel);return draw()}
   if(d.cfcf!=null){cfcf=+d.cfcf;return draw()}
   if(d.ld!=null){tooth.log.splice(+d.ld,1);return keepT()}
