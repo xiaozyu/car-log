@@ -233,10 +233,11 @@ function pkRows(){
   // 同品牌有 8891 實際資料的油車，拿來當這個品牌的保值基準（比固定表準）
   U.forEach(u=>{if(!u.p[0])return;const[v,e]=retOf(u.c);if(!e)(BD[pkBrand(u.c.n)]??=[]).push(v)});Object.keys(BD).forEach(b=>{const a=BD[b].sort((x,y)=>x-y);BD[b]=a[a.length>>1]});
   const rows=U.map(({i,c,min,max,p})=>{const[cc,hp,kg,eff,seat,ft,fun,mt,body,drive,cap]=p,ev=!cc,price=min*1e4,[ret,est]=retOf(c);
-    const yrs=Math.max(1,pk.yrs||5),r3=est?Math.min(.9,(BD[pkBrand(c.n)]??ret)*(PTF[ft]??1)):ret,retY=r3**(yrs/3)*(ev&&yrs>8?.9:1),ex=ev?Math.max(0,Math.min(yrs,2030-buyY()+1)):0,evT=ev?evTax(hp):0;
-    const energy=ev?pk.km/100*eff*el:pk.km/eff*pk.gas,tax=ev?evT*(yrs-ex)/yrs:taxOf(cc,body==='貨卡'||seat<=3),dep=price*(1-retY)/yrs,maint=mt*1e4,run=energy+tax+maint,loan=Math.max(0,price-pk.down*1e4),pay=loan?loan*(.03/12)/(1-(1.0025)**-60):0;
-    const range=Math.round(ev?cap/eff*100*.85:cap*eff*.9);
-    return{i,c,min,max,body,drive,cap,cc,hp,kg,eff,seat,ft,fun,ev,price,ret:r3,retY,yrs,ex,evT,est,energy,tax,maint,run,dep,pay,month:pay+run/12,pw:hp/kg*1000,range,rngS:ev?range*.75:range,tot:run+dep,perkm:(run+dep)/pk.km,s:{}}});
+    const yrs=Math.max(1,pk.yrs||5),r3=est?Math.min(.9,(BD[pkBrand(c.n)]??ret)*(PTF[ft]??1)):ret,f=depF(r3),retY=valAt(f,yrs,ev),ex=ev?Math.max(0,Math.min(yrs,2030-buyY()+1)):0,evT=ev?evTax(hp):0;
+    const range=Math.round(ev?cap/eff*100*.85:cap*eff*.9),taxY=ev?0:taxOf(cc,body==='貨卡'||seat<=3),epk=ev?eff/100*el:pk.gas/eff;
+    const R={i,c,min,max,body,drive,cap,cc,hp,kg,eff,seat,ft,fun,ev,price,ret:r3,retY,f,yrs,ex,evT,taxY,epk,est,maint:mt*1e4,pw:hp/kg*1000,range,rngS:ev?range*.75:range,s:{}};
+    const o=own(R,{price,yrs,kmY:pk.km,down:pk.down*1e4,rate:.03});
+    return Object.assign(R,{o,energy:o.energy/yrs,tax:o.tax/yrs,dep:o.loss/yrs,pay:o.pay,run:o.run,month:o.pay+o.run/12,tot:o.total/yrs,perkm:o.perkm})});
   if(!rows.length)return pkLast=rows;
   const norm=(k,ax,inv)=>{const v=rows.map(r=>r[k]),lo=Math.min(...v),hi=Math.max(...v);rows.forEach(r=>{const t=hi>lo?(r[k]-lo)/(hi-lo):.5;r.s[ax]=Math.round((inv?1-t:t)*100)})};
   norm('energy','oil',1);norm('tax','tax',1);norm('retY','keep');norm('pw','pow');norm('tot','cost',1);norm('rngS','rng');
@@ -278,7 +279,9 @@ function pkCard(r){
   const ax=PKA.map(([k,t])=>[t,r.s[k],pk.w[k]]),good=ax.filter(x=>x[2]>=3).sort((a,b)=>b[1]-a[1]).slice(0,2),bad=ax.filter(x=>x[2]>=3).sort((a,b)=>a[1]-b[1]).slice(0,2).filter(x=>x[1]<50);
   const N=cnOf(r.c.q).slice(0,4);
   return`<div class="pkd"><div class="np"><span>${nf(r.min,1)}${r.max>r.min?'–'+nf(r.max,1):''} 萬</span><span>${r.ev?`電池 ${r.cap} 度`:`${nf(r.cc)} cc・油箱 ${r.cap} L`}</span><span>約 ${r.hp} 匹・${nf(r.kg)} kg</span><span>每噸 ${Math.round(r.pw)} 匹</span><span>${r.drive}・${r.seat} 人座</span><span>${r.ev?`約 ${r.eff} 度／百公里`:`約 ${r.eff} km/L`}</span><span>${r.ev?'充滿':'加滿'}約跑 ${nf(r.range)} km</span></div>
-  <div class="row"><span>每公里成本（含折舊）</span><b>${nf(r.perkm,1)} 元</b></div><div class="row"><span>一年 ${nf(pk.km)} km：${r.ev?'電':'油'}費</span><span>${nf(r.energy)}</span></div><div class="row"><span>牌照稅＋燃料費${r.ev?`（${r.yrs} 年平均）`:''}</span><span>${nf(r.tax)}</span></div>${r.ev?`<div class="s">電車牌照稅、貨物稅免徵到 2030 年底：${buyY()} 年買、開 ${r.yrs} 年，前 ${r.ex} 年免稅${r.yrs>r.ex?`，之後依馬力（約 ${r.hp} 匹）每年約 ${nf(r.evT)}`:''}。2030 年後電車可能另收公路養護費，金額未定，沒算進去。車價已經含貨物稅減免（完稅價 140 萬以內）。</div>${evTbl(r.hp)}`:''}<div class="row"><span>保養</span><span>約 ${nf(r.maint)}</span></div><div class="row"><span>折舊（開 ${r.yrs} 年後約剩 ${Math.round(r.retY*100)}%，${nf(r.price*r.retY/1e4,1)} 萬${r.est?'，估':''}）</span><span>約 ${nf(r.dep)}／年</span></div>${r.ev?`<div class="s">電車殘值掉得比油車快（電池老化、技術換代、二手買家怕電池），沒有實際二手資料時，同品牌油車的保值率再打 82 折估${r.yrs>8?'；開超過 8 年通常出了電池保固，再扣 1 成':''}。電池保固常見 8 年／16 萬公里，出保後換電池可能要數十萬。</div>`:/油電|e-POWER/.test(r.ft)?`<div class="s">油電殘值通常比同級汽油車好一點（省油、二手搶手），估算時多 3%。混動電池保固常見 8–10 年。</div>`:''}<div class="row"><span>月負擔</span><span>車貸 ${nf(r.pay)} ＋ 養車 ${nf(r.run/12)} ＝ <b>${nf(r.month)}</b></span></div>
+  <h3 style="margin:10px 0 4px">新車開 ${r.yrs} 年的成本 <span class="s">一年 ${nf(pk.km)} km，最低等級</span></h3>${ownTbl(r.o,r.price)}
+  ${r.ev?`<div class="s" style="margin-top:6px">電車牌照稅、貨物稅免徵到 2030 年底：${buyY()} 年買、開 ${r.yrs} 年，前 ${r.ex} 年免稅${r.yrs>r.ex?`，之後依馬力（約 ${r.hp} 匹）每年約 ${nf(r.evT)}`:''}。2030 年後可能另收公路養護費，沒算進去。</div>${evTbl(r.hp)}<div class="s">電車殘值掉得比油車快（電池老化、技術換代），沒有實際二手資料時，同品牌油車保值率打 82 折估。</div>`:/油電|e-POWER/.test(r.ft)?`<div class="s" style="margin-top:6px">油電殘值通常比同級汽油車好一點，估算時多 3%。</div>`:''}${r.est?'<div class="s">這台沒有 8891 二手實際資料，保值率用同品牌估。</div>':''}
+  <div class="row"><span>月負擔（現金流）</span><span>車貸 ${nf(r.pay)} ＋ 養車 ${nf(r.run/12)} ＝ <b>${nf(r.month)}</b></span></div>
   <div class="np" style="margin-top:8px"><span>安全 ${Math.round(r.safeR)}/10</span><span>空間 ${Math.round(r.roomR)}/10</span><span>舒適 ${Math.round(r.comfR)}/10</span><span>妥善＋據點 ${Math.round(r.relR)}/10</span><span>好停 ${Math.round(r.parkR)}/10</span></div><div class="s">這 5 項是依品牌、車價、車型、車重估的，買前以試駕和 TNCAP／Euro NCAP 為準。</div>
   ${good.length?`<div class="s" style="margin-top:8px">對你重要的項目裡：強在 <b class="fa">${good.map(x=>x[0]+' '+x[1]).join('、')}</b>${bad.length?`；弱在 <b class="late">${bad.map(x=>x[0]+' '+x[1]).join('、')}</b>`:''}（100 分是清單裡最好）</div>`:''}
   ${N.length?`<div style="margin-top:8px"><b>最新消息</b>${N.map(x=>cnRow(x)).join('')}</div>`:''}<div class="gal" data-gq="${esc(r.c.q)}"></div>
@@ -319,6 +322,47 @@ function pkHTML(){
 function pkDraw(){const el=$('pick');if(el)el.innerHTML=pkHTML()}
 function pkUpd(){pkRows();const ok=pkLast.filter(r=>!r.why.length),top=pkLast.find(r=>r.i===pk.sel)||ok[0]||pkLast[0];const a=$('pkrw'),b=$('pkres');if(a)a.innerHTML=radar(top);if(b)b.innerHTML=pkRes()}
 
+/* ===== 持有成本引擎：新車、二手共用。折舊曲線前幾年掉得快、後面變慢，用這台車的 3 年保值率校正 ===== */
+const DEP=[.2,.15,.12,.1,.1,.09,.08,.08,.07,.07,.06,.06,.06,.05,.05];
+function depF(r3){let lo=.05,hi=4;for(let i=0;i<40;i++){const m=(lo+hi)/2;((1-.2*m)*(1-.15*m)*(1-.12*m)>r3)?lo=m:hi=m}return(lo+hi)/2}
+function valAt(f,age,ev){let v=1;const d=t=>Math.min(.45,DEP[Math.min(t,DEP.length-1)]*f);for(let t=0;t<Math.floor(age);t++)v*=1-d(t);const fr=age%1;if(fr)v*=1-d(Math.floor(age))*fr;if(ev&&age>8)v*=.9;return v}
+// 回傳持有 yrs 年的每一筆花費（元）
+function own(r,o){
+  const{age=0,km0=0,price,yrs,kmY,down=0,rate=.03,used=0}=o,Y=buyY(),va=valAt(r.f,age,r.ev);let maint=0,risk=0,ins=0,tax=0;
+  for(let t=0;t<yrs;t++){const a=age+t;maint+=r.maint*(1+.08*a);risk+=a>=10?15000:a>=8?10000:a>=5?5000:0;ins+=Math.max(6000,price*valAt(r.f,a,r.ev)/va*.022)+1000;tax+=r.ev?(Y+t<=2030?0:r.evT):r.taxY}
+  const km=kmY*yrs,energy=km*r.epk,wear=km*(r.ev?.45:r.body==='跑車'?.6:.35),ex0=Math.max(0,km0-15000*age)/1e4,ex1=Math.max(0,km0+km-15000*(age+yrs))/1e4;
+  const madj=Math.max(.7,Math.min(1.03,1-.01*(ex1-ex0))),resale=price*valAt(r.f,age+yrs,r.ev)/va*madj,fees=used?3000:6000;
+  const loan=Math.max(0,price-down),mr=rate/12,pay=loan?(mr?loan*mr/(1-(1+mr)**-60):loan/60):0;let bal=loan,intr=0;for(let m=0;m<Math.min(60,yrs*12);m++){const it=bal*mr;intr+=it;bal-=pay-it}
+  const total=price-resale+energy+tax+maint+risk+ins+wear+intr+fees;
+  return{yrs,km,total,perkm:total/km,resale,loss:price-resale,energy,tax,maint,risk,ins,wear,intr,fees,pay,loan,run:(energy+tax+maint+risk+ins+wear)/yrs,kmEnd:km0+km,ageEnd:age+yrs,madj,batt:r.ev&&(age+yrs>8||km0+km>160000)};
+}
+function ownTbl(o,price){
+  const L=[['買價 − 賣掉拿回（折舊）',o.loss,`${nf(price/1e4,1)} 萬買，開到第 ${Math.round(o.ageEnd*10)/10} 年、${nf(o.kmEnd/1e4,1)} 萬公里約賣 ${nf(o.resale/1e4,1)} 萬${o.madj<.995?`（里程偏高，打 ${Math.round(o.madj*100)} 折）`:''}`],['油電費',o.energy],['牌照稅＋燃料費',o.tax],['保養',o.maint,'越老越貴，每年約多 8%'],['老車維修預備金',o.risk,'5 年以上每年 5 千、8 年以上 1 萬、10 年以上 1.5 萬'],['保險（強制＋車體）',o.ins,'約車價 2.2%，跟著車價往下'],['輪胎、煞車等耗材',o.wear,'每公里約 0.35 元（電車重、輪胎吃得兇 0.45）'],['貸款利息',o.intr],['領牌／過戶、驗車',o.fees]];
+  return`<div class="row"><b>每公里成本</b><b style="font-size:20px">${nf(o.perkm,1)} 元</b></div><div class="row"><span>${o.yrs} 年 ${nf(o.km/1e4,1)} 萬公里總共</span><b>${nf(o.total)}</b></div>
+  <details><summary class="s" style="cursor:pointer;padding:4px 0">看每一筆</summary>${L.filter(x=>x[1]>0).map(([t,v,n])=>`<div class="row"><span class="g">${t}${n?`<br><span class="s">${n}</span>`:''}</span><span>${nf(v)}<br><span class="s">${nf(v/o.km,2)} 元/km</span></span></div>`).join('')}</details>
+  ${o.batt?'<div class="late" style="margin-top:6px">⚠ 開到賣掉時可能已超過電池保固（常見 8 年／16 萬公里），換電池可能要數十萬，沒算進去。</div>':''}`;
+}
+/* ===== 二手車：同一套持有成本，算買二手開 N 年再賣掉的每公里成本，跟買新車比 ===== */
+let ucS=load('ucs',{}),ucL=load('ucl',[]);
+const ucGet=r=>{const u=ucS[r.c.q]||{},age=u.age??3,km=u.km??age*1.5,est=Math.round(r.price*valAt(r.f,age,r.ev)/1e3)/10;return{age,km,price:u.price||est,est,rate:u.rate??6}};
+const ucOwn=(r,u)=>own(r,{age:u.age,km0:u.km*1e4,price:u.price*1e4,yrs:Math.max(1,pk.yrs||5),kmY:pk.km,down:Math.min(pk.down*1e4,u.price*1e4),rate:u.rate/100,used:1});
+function ucRes(r){
+  const u=ucGet(r),o=ucOwn(r,u),n=r.o,c=(t,a,b,f=nf,lo=1)=>`<tr><th>${t}</th><td class="${(lo?a<=b:a>=b)?'best':''}">${f(a)}</td><td class="${(lo?b<a:b>a)?'best':''}">${f(b)}</td></tr>`;
+  return`<table class="cmp" style="margin:6px 0"><tr><th></th><th>新車</th><th>二手 ${u.age} 年</th></tr>${c('每公里成本',n.perkm,o.perkm,x=>nf(x,1)+' 元')}${c(`${o.yrs} 年總花費`,n.total,o.total)}${c('買價',r.price,u.price*1e4,x=>nf(x/1e4,1)+' 萬')}${c('賣掉約拿回',n.resale,o.resale,x=>nf(x/1e4,1)+' 萬',0)}${c('月負擔（現金流）',n.pay+n.run/12,o.pay+o.run/12)}${c('其中養車',n.run/12,o.run/12)}</table>
+  <div class="s">${o.perkm<n.perkm?`買二手每公里省 ${nf(n.perkm-o.perkm,1)} 元，${o.yrs} 年約省 ${nf(n.total-o.total)}。`:`這個價錢買二手反而比新車貴 ${nf(o.perkm-n.perkm,1)} 元/km，開價可能偏高或車太老。`}</div>
+  <h3 style="margin:10px 0 4px">二手開 ${o.yrs} 年的成本</h3>${ownTbl(o,u.price*1e4)}`;
+}
+function ucBox(r){
+  const u=ucGet(r),f=(k,l,v,x='')=>`<label>${l}<input data-uc="${k}" data-q="${esc(r.c.q)}" type="number" inputmode="decimal" value="${v}" ${x}></label>`;
+  return`<div class="box" id="ucbox"><h3>買二手的這台？</h3><div class="s">填你看到的那台：車齡、里程、開價。開幾年、一年幾公里用「挑車」的設定（${pk.yrs||5} 年、${nf(pk.km)} km）。</div>
+  <div class="f" style="margin-top:6px">${f('age','車齡（年）',u.age,'step="0.5" min="0"')}${f('km','里程（萬公里）',u.km,'step="0.1" min="0"')}${f('price','開價（萬）',u.price,'step="0.1" min="0"')}${f('rate','貸款利率 %',u.rate,'step="0.1" min="0"')}</div>
+  <div class="s" style="margin-top:4px">行情粗估 ${nf(u.est,1)} 萬（新車最低價 × 這台車的折舊曲線），實際以 8891 等開價為準。</div>
+  <div id="ucres">${ucRes(r)}</div><div class="r" style="margin-top:8px"><button class="b p" data-a="ucadd" data-v="${esc(r.c.q)}">加入二手比較清單</button></div></div>`;
+}
+function ucList(){
+  const L=ucL.map(x=>{const r=rowOf(x.q);if(!r)return null;const o=ucOwn(r,x);return{x,r,o}}).filter(Boolean).sort((a,b)=>a.o.perkm-b.o.perkm);
+  return`<h2>二手比較 <span class="s">${L.length} 台，照每公里成本排</span></h2>${L.length?`<div class="box">${L.map(({x,r,o},n)=>`<div class="pkc" data-ucq="${esc(x.q)}" data-ucid="${x.id}"><div class="pkr"><span class="g"><b>${n+1}. ${esc(r.c.n)}</b> <span class="s">${x.age} 年・${nf(x.km,1)} 萬 km・${nf(x.price,1)} 萬</span><br><span class="s">${o.yrs} 年共 ${nf(o.total)}・賣掉約 ${nf(o.resale/1e4,1)} 萬・月 ${nf(o.pay+o.run/12)}</span>${o.batt?'<br><span class="late">可能超過電池保固</span>':''}</span><span class="pkm"><b>${nf(o.perkm,1)}</b><small>元/km</small></span><button class="b" data-a="ucdel" data-v="${x.id}" aria-label="移除">✕</button></div></div>`).join('')}</div><div class="s">新車在同樣條件下的每公里成本，打開各車款頁就看得到。點一列回到那台車調整數字。</div>`:'<div class="box s">在任何車款的整頁細節裡，「買二手的這台？」填車齡、里程、開價，按「加入二手比較清單」。</div>'}`;
+}
 /* ===== 看車分頁：挑車／查車比較／車訊，每台車一個整頁詳細頁，口袋名單 ===== */
 let cstk=[];const openCar=q=>{if(cdet&&cdet!==q)cstk.push(cdet);cdet=q;draw();document.querySelector('main').scrollTop=0};
 let cv=load('cv','pick'),cdet=null,cfav=load('carfav',[]),cfq='',cfcf=0;
@@ -329,7 +373,7 @@ function carDet(q){
   pkRows();const r=rowOf(q),c=CARS.find(x=>x.q===q),n=r?.c.n||c?.n||q,rv=r?pkRivals(r):[],N=cnOf(q);
   return`<div class="r" style="margin-bottom:10px"><button class="b" data-a="cdback">← ${cstk.length?esc((rowOf(cstk.at(-1))?.c.n||cstk.at(-1)).replace(/（電車）/,'')):'返回'}</button><h1 class="g" style="font-size:22px;margin:0">${esc(n)}</h1>${favBtn(q)}</div>
   ${r?`<div class="box"><div class="r" style="gap:18px;align-items:baseline"><span><span class="s">綜合分數</span><br><b style="font-size:30px">${r.m}</b> <span class="s">全體第 ${r.rk} 名</span></span><span><span class="s">價格</span><br><b style="font-size:20px">${nf(r.min,1)}${r.max>r.min?'–'+nf(r.max,1):''} 萬</b></span><span><span class="s">月負擔</span><br><b style="font-size:20px;color:${r.month>pk.month?'#b3261e':'inherit'}">${nf(r.month)}</b></span></div>${r.why.length?`<div class="late" style="margin-top:6px">不符合你的條件：${r.why.join('、')}</div>`:''}<div class="s" style="margin-top:4px">分數用「挑車」分頁的權重算，改權重這裡會跟著變。</div></div>
-  <div class="box">${pkCard(r)}</div>`:`<div class="box"><div class="gal" data-gq="${esc(q)}"></div>${carLinks(q)}</div>`}
+  <div class="box">${pkCard(r)}</div>${ucBox(r)}`:`<div class="box"><div class="gal" data-gq="${esc(q)}"></div>${carLinks(q)}</div>`}
   ${c?`<div class="box"><h3 style="margin-bottom:6px">整理好的資料</h3>${curHTML(c)}</div>`:''}
   ${N.length>4?`<div class="box"><h3>全部新聞（近 30 天）</h3>${N.map(x=>cnRow(x)).join('')}</div>`:''}
   ${r?`<h2>同級比較</h2><div class="s" style="margin-bottom:6px">同樣是${r.body}、起價差 ±25% 的別牌車，共 ${rv.length} 台。</div>${rv.length?`<div class="box">${pkCmp([r,...rv.slice(0,5)])}</div><div class="box">${rowList(rv)}</div>`:'<div class="box s">這個價位、車型沒有其他廠牌的車。</div>'}`:''}`;
@@ -340,6 +384,7 @@ function carFind(){
   return`<div class="box"><b>搜車名</b><div class="r" style="margin-top:6px"><input id="cfq" data-cfq value="${esc(cfq)}" placeholder="例：RAV4、ZR-V、Model Y" style="flex:1;min-width:0" autocomplete="off" enterkeyhint="search"></div><div id="cfr" style="margin-top:6px">${carFindRes(hit)}</div></div>
   <div class="box"><b>選廠牌</b><select data-pkbr style="width:100%;margin-top:6px"><option value="">選一個廠牌，列出它全部車款</option>${brs.map(b=>`<option value="${esc(b)}" ${pk.br===b?'selected':''}>${esc(brName(b))}（${pkLast.filter(r=>pkBrand(r.c.n)===b).length}）</option>`).join('')}</select>${pk.br?`<div style="margin-top:8px">${rowList(pkLast.filter(r=>pkBrand(r.c.n)===pk.br).sort((a,b)=>b.m-a.m))}</div>`:''}</div>
   <h2>口袋名單 <span class="s">${favs.length} 台</span></h2>${favs.length?`${favs.length>1?`<div class="box">${pkCmp(favs)}</div>`:''}<div class="box">${rowList(favs)}</div>`:'<div class="box s">在任何車款按 ☆ 加入，這裡會並排比較，首頁也會顯示它們的新消息。</div>'}
+  ${ucList()}
   <h2>整理好的 ${CARS.length} 款 <span class="s">有新車價、二手折舊、車主回饋</span></h2><div class="chips" style="margin-bottom:8px">${CF.map((f,i)=>`<button class="b ${cfcf===i?'on':''}" data-cfcf="${i}">${f[0]} ${CARS.filter(f[1]).length}</button>`).join('')}</div><div class="box">${rowList(CARS.filter(CF[cfcf][1]).map(c=>rowOf(c.q)).filter(Boolean))}</div>`;
 }
 function carFindRes(hit){
@@ -924,6 +969,8 @@ document.addEventListener('click',async e=>{
     case'gohome':uvb=null;vw=air.county;sel=air.county+'|'+air.home;getWx();return draw('air');
     case'sethome':if(sel){[air.county,air.home]=sel.split('|');save('air',air);wx=wxT[sel]||null;save('wx',wx);draw('air');getAir()}return;
     case'reload':return getAir(true);
+    case'ucadd':{const r=rowOf(b.dataset.v);if(!r)return;const u=ucGet(r);ucL.push({id:Date.now(),q:r.c.q,age:u.age,km:u.km,price:u.price,rate:u.rate});save('ucl',ucL);b.textContent='已加入，到「查車・比較」看';b.disabled=true;return}
+    case'ucdel':ucL=ucL.filter(x=>x.id!==+b.dataset.v);save('ucl',ucL);return draw();
     case'cdback':cdet=cstk.pop()||null;draw();document.querySelector('main').scrollTop=0;return;
     case'ap':{const v=$('ad').value;tooth.ap=v?{d:v,h:$('at').value,n:$('an').value.trim()}:null;return keepT()}
     case'apdone':tooth.log.unshift({d:tooth.ap.d,n:tooth.ap.n||'看診',c:''});if(/洗牙/.test(tooth.ap.n)&&tooth.ap.d>(tooth.last||''))tooth.last=tooth.ap.d;tooth.ap=null;return keepT();
@@ -946,7 +993,7 @@ document.addEventListener('change',e=>{
 
 });
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.target.id==='cq')document.querySelector('[data-a=carq]').click();if(e.key==='Enter'&&!e.isComposing&&e.target.id==='qt')document.querySelector('[data-a=qadd]').click()});
-document.addEventListener('click',e=>{if(e.target.closest('button,a,input,select,summary'))return;const r=e.target.closest('[data-cd]');if(!r)return;openCar(r.dataset.cd)});
+document.addEventListener('click',e=>{if(e.target.closest('button,a,input,select,summary'))return;const u=e.target.closest('[data-ucq]');if(u){const x=ucL.find(y=>y.id===+u.dataset.ucid);if(x){ucS[x.q]={age:x.age,km:x.km,price:x.price,rate:x.rate};save('ucs',ucS)}openCar(u.dataset.ucq);return}const r=e.target.closest('[data-cd]');if(!r)return;openCar(r.dataset.cd)});
 {let tf=0;document.addEventListener('input',e=>{if(!e.target.matches?.('[data-cfq]'))return;cfq=e.target.value;clearTimeout(tf);tf=setTimeout(()=>{const q=cfq.trim().toLowerCase().replace(/[\s-]/g,'');$('cfr').innerHTML=carFindRes(q?pkLast.filter(r=>(r.c.n+' '+r.c.q).toLowerCase().replace(/[\s-]/g,'').includes(q)):[])},200)})}
 const fresh=()=>{if(!topo||!(Date.now()-(sum[air.county]?.at||0)<15*6e4)||(tab==='air'&&!(Date.now()-all.at<15*6e4)))getAir()};
 addEventListener('resize',()=>{if(tab==='train')trPaint();if(tab==='air')paint()});
@@ -962,6 +1009,7 @@ document.addEventListener('pointerdown',e=>{if(!inR(e))return;const[x,y]=pos(e);
 document.addEventListener('pointermove',e=>{if(drag){e.preventDefault();setV(e)}},{passive:false});
 const up=()=>{if(!drag)return;drag=0;pkAx=-1;const a=$('pkrw');if(a)a.innerHTML=radar(pkLast.find(r=>r.i===pk.sel)||pkLast.find(r=>!r.why.length))};document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up);}
 {let tq=0;document.addEventListener('input',e=>{if(!e.target.matches?.('[data-pkq]'))return;pk.qs=e.target.value.trim();pk.md='';clearTimeout(tq);tq=setTimeout(()=>{save('carpick',pk);$('pkres').innerHTML=pkRes()},250)})}
+{let tu=0;document.addEventListener('input',e=>{const k=e.target.dataset?.uc;if(!k)return;const q=e.target.dataset.q,v=+e.target.value;if(!(v>=0)||e.target.value==='')return;ucS[q]={...(ucS[q]||{}),[k]:v};save('ucs',ucS);clearTimeout(tu);tu=setTimeout(()=>{const r=rowOf(q);if(!r||!$('ucres'))return;const u=ucGet(r);if(k==='age'){const s=ucS[q];if(s.km==null)document.querySelector('[data-uc=km]').value=u.km;if(s.price==null)document.querySelector('[data-uc=price]').value=u.price}$('ucres').innerHTML=ucRes(r)},200)})}
 {let tm=0;document.addEventListener('input',e=>{const k=e.target.dataset?.pkr;if(!k)return;pk.w[k]=+e.target.value;pk.pre='';$('pkv_'+k).textContent=pk.w[k];const top=pkLast.find(r=>r.i===pk.sel)||pkLast.find(r=>!r.why.length);$('pkrw').innerHTML=radar(top);clearTimeout(tm);tm=setTimeout(()=>{save('carpick',pk);pkRows();$('pkres').innerHTML=pkRes();const t2=pkLast.find(r=>r.i===pk.sel)||pkLast.find(r=>!r.why.length);$('pkrw').innerHTML=radar(t2)},250)});
 document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset?.pkcond!=null){pk.cond=d.open?1:0;save('carpick',pk);return}if(!d.matches?.('.pkc'))return;if(!d.open)return;const id=d.dataset.pki,r=pkLast.find(x=>String(x.i)===id);if(!r)return;if(!d.querySelector('.pkd'))d.insertAdjacentHTML('beforeend',pkCard(r));const g=d.querySelector('[data-gq]');if(g&&!g.dataset.done){g.dataset.done=1;gallery(r.c.q,g)}pk.sel=r.i;const a=$('pkrw');if(a)a.innerHTML=radar(r)},true);}
 document.addEventListener('submit',e=>{if(!e.target.matches('[data-gm]'))return;e.preventDefault();const v=$('gmTo').value.trim();if(v)open('https://www.google.com/maps/dir/?api=1&travelmode=transit&destination='+encodeURIComponent(v),'_blank','noopener')});
