@@ -1000,10 +1000,21 @@ const nf=(v,f=0)=>v==null||isNaN(v)?'–':(+v).toLocaleString('zh-TW',{minimumFr
 async function sget(f){let er;for(const u of[SRAW+f+'?t='+Date.now(),'stock/'+f+'?t='+Date.now()]){try{const r=await fetch(u,{cache:'no-store',signal:AbortSignal.timeout(15000)});if(r.ok)return await r.json();er=Error('HTTP '+r.status)}catch(e){er=e}}throw er}
 async function getStk(){
   if(stkBusy)return;stkBusy=true;stkErr='';if(stkEd==null)draw('stock');
-  try{const[w,q]=await Promise.all([sget('watch.json'),sget('quotes.json')]);stk={w,q,at:Date.now()};save('stk',stk);
+  try{const[w,q]=await Promise.all([sget('watch.json'),sget('quotes.json')]);stk={w,q,at:Date.now()};save('stk',stk);stkKick();
     if(stkL&&JSON.stringify(stkL)===JSON.stringify(w.list)){stkL=null;save('stkw',null)}stkPing()}catch(e){stkErr=why(e)}
   stkBusy=false;if(stkEd==null)draw('stock');if(tab!=='stock')nav();
 }
+// GitHub 定時排程常常整天不跑：App 打開時發現資料舊了，就用權杖叫雲端馬上抓（15 分鐘最多叫一次）
+async function stkKick(){
+  const tok=load('ghtok','');if(!tok||Date.now()-load('stkkick',0)<15*6e4)return;
+  const q=stk.q,d=new Date(),td=ymd(d).replace(/-/g,''),m=d.getHours()*60+d.getMinutes(),wk=d.getDay()%6!==0,age=q?.at?Date.now()-q.at:1e12;
+  const last=Object.values(q?.q||{}).reduce((a,o)=>o.d===td&&o.t>a?o.t:a,'');
+  const need=(stkOpen()&&age>10*6e4)||(wk&&m>=812&&(!last||last<'13:30'));if(!need)return;
+  save('stkkick',Date.now());try{const r=await fetch('https://api.github.com/repos/xiaozyu/car-log/actions/workflows/stock.yml/dispatches',{method:'POST',headers:{Authorization:'Bearer '+tok,Accept:'application/vnd.github+json'},body:JSON.stringify({ref:'main'})});
+    if(r.status===204){stkMsg='已叫雲端更新，約 1～2 分鐘後自動重載';setTimeout(()=>{stkMsg='';getStk()},100000)}else stkMsg=`叫雲端更新失敗（權杖 ${r.status}）`}catch{stkMsg='連不到 GitHub'}
+  if(stkEd==null)draw('stock');
+}
+let stkMsg='';
 // App 開著時，新的提醒用系統通知跳出來（關著要靠 ntfy）
 function stkPing(){
   const a=stkAl();if(stkSeen==null){stkSeen=a.map(x=>x.id);save('stkseen',stkSeen)}
@@ -1061,7 +1072,7 @@ VIEW.stock=()=>{
   const L=stkList(),al=stkAl();stkSeen=al.map(x=>x.id);save('stkseen',stkSeen);nav();
   const ago=stk.q?.at?Math.round((Date.now()-stk.q.at)/6e4):null,ntf=load('stkntf',0)&&'Notification'in window&&Notification.permission==='granted';
   $('v').innerHTML=`<div class="hd"><h1 style="font-size:22px">股票追蹤</h1><div class="r"><button class="b" data-a="skref">${stkBusy?'更新中…':'重新整理'}</button><button class="b p" data-sk="new">＋ 追蹤</button></div></div>
-  <div class="s" style="margin-bottom:10px">${ago!=null?`雲端資料 ${ago<1?'剛剛':ago<120?ago+' 分鐘前':Math.round(ago/60)+' 小時前'}更新。`:''}平日 9:00–13:35 每 4 分鐘更新。${stkOpen()&&ago!=null&&ago>20?'<span class="late">盤中超過 20 分鐘沒更新，雲端可能還沒被叫醒。</span>':''}${stkErr?`<span class="late">${esc(stkErr)}</span>`:''}</div>
+  <div class="s" style="margin-bottom:10px">${ago!=null?`雲端資料 ${ago<1?'剛剛':ago<120?ago+' 分鐘前':Math.round(ago/60)+' 小時前'}更新。`:''}平日 9:00–13:35 每 4 分鐘更新。${stkMsg?`<b>${esc(stkMsg)}</b>`:''}${load('ghtok','')?'':'<span class="late">GitHub 的定時常常整天沒跑，資料會停住。到「看車 → 車訊」最下面設好 GitHub 權杖，之後打開 App 發現資料舊了就會自動叫雲端更新。</span>'}${stkOpen()&&ago!=null&&ago>20?'<span class="late">盤中超過 20 分鐘沒更新，雲端可能還沒被叫醒。</span>':''}${stkErr?`<span class="late">${esc(stkErr)}</span>`:''}</div>
   ${mktBox()}
   ${stkL?`<div class="al">清單在這台改過，<b>還沒存到雲端</b>，雲端存了才會抓價、推播。<div class="r" style="margin-top:8px"><button class="b p" data-a="sksync">複製清單、開 GitHub 貼上</button><button class="b" data-a="skundo">放棄修改</button></div><div class="s" id="skm" style="margin-top:6px">按了會複製新清單並打開 watch.json 的編輯頁：全選、貼上、Commit。</div></div>`:''}
   ${(()=>{const h=L.filter(w=>w.pos?.type==='hold'&&w.pos.shares&&stkQ(w.code).p);if(!h.length)return'';let mv=0,c=0,dd=0;h.forEach(w=>{const o=stkQ(w.code);mv+=o.p*w.pos.shares;c+=w.pos.cost||0;if(o.y&&o.d===ymd(new Date()).replace(/-/g,''))dd+=(o.p-o.y)*w.pos.shares});const r=mv-c;return`<div class="box"><div class="r" style="gap:22px"><span><span class="s">持股市值</span><br><b style="font-size:24px">${nf(mv)}</b></span><span><span class="s">帳面損益（未扣稅費）</span><br><b class="${upc(r)}" style="font-size:24px">${pm(r)}</b> <span class="${upc(r)}">${c?pm(r/c*100,2)+'%':''}</span></span><span><span class="s">今日</span><br><b class="${upc(dd)}" style="font-size:24px">${pm(dd)}</b></span></div></div>`})()}
