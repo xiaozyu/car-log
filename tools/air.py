@@ -42,6 +42,37 @@ for r in [first] + rest:
         seen.add(x['@iot.id'])
         pts.append([round(c[0], 4), round(c[1], 4), round(v), round((now - t) / 60)])
 print(f'感測器 {tot}，1 小時內有資料 {len(pts)}，失敗批數 {bad}')
-if len(pts) < 500: raise SystemExit('有效資料太少，不更新')
+src = '環境部微型感測器'
+# 環境部資料站停更時（2026/12 曾整批停在 12/9），改用 LASS 開源空氣盒子（AirBox 等，全台數千台）
+if len(pts) < 500:
+    def walk(o):
+        if isinstance(o, dict):
+            if 'gps_lat' in o and 's_d0' in o: yield o
+            else:
+                for v in o.values(): yield from walk(v)
+        elif isinstance(o, list):
+            for v in o: yield from walk(v)
+    lp, lseen = [], set()
+    for prj in ['airbox', 'all']:
+        try:
+            d = json.loads(urllib.request.urlopen(urllib.request.Request(f'https://pm25.lass-net.org/API-1.0.0/project/{prj}/latest/', headers={'User-Agent': 'car-log-life'}), timeout=120).read())
+        except Exception as e:
+            print('LASS', prj, e); continue
+        for x in walk(d):
+            try:
+                lat, lon, v = float(x['gps_lat']), float(x['gps_lon']), float(x['s_d0'])
+                ts = x.get('timestamp') or (x.get('date', '') + 'T' + x.get('time', ''))
+                t = datetime.datetime.fromisoformat(str(ts).replace('Z', '+00:00'))
+                if t.tzinfo is None: t = t.replace(tzinfo=datetime.timezone.utc)
+                t = t.timestamp()
+            except Exception:
+                continue
+            k = x.get('device_id') or (lat, lon)
+            if k in lseen or not (21.5 < lat < 26.5 and 118 < lon < 122.5) or not (0 <= v < 500) or now - t > 3600: continue
+            lseen.add(k); lp.append([round(lon, 4), round(lat, 4), round(v), round(max(0, now - t) / 60)])
+        print('LASS', prj, '累計 1 小時內', len(lp))
+        if len(lp) > 1500: break
+    if len(lp) > len(pts): pts, src = lp, 'LASS 開源空氣盒子'
+if len(pts) < 300: raise SystemExit('兩個來源的有效資料都太少，不更新')
 os.makedirs('/tmp/air', exist_ok=True)
-json.dump({'at': int(now * 1000), 'n': tot, 'bad': bad, 'p': pts}, open('/tmp/air/now.json', 'w'), separators=(',', ':'))
+json.dump({'at': int(now * 1000), 'src': src, 'n': len(pts), 'bad': bad, 'p': pts}, open('/tmp/air/now.json', 'w'), separators=(',', ':'))
