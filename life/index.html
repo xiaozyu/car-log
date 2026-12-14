@@ -448,7 +448,7 @@ function carNews(){
 let cnews=load('carnews',{at:0,got:0,m:{}}),cnBusy=false,cnF='all';
 const CNT={price:['價格','#b3261e'],new:['新車','#1f5f9c'],recall:['召回','#7a4a12'],test:['試駕','#3c6c57']};
 const cnAge=d=>(Date.now()-new Date(d.replace(' ','T')+':00+08:00'))/864e5,cnD=d=>{const a=cnAge(d);return a<1?'今天':a<2?'昨天':+d.slice(5,7)+'/'+ +d.slice(8,10)};
-const cnTags=x=>x.k.map(k=>`<span class="ty" style="background:${CNT[k][1]}">${CNT[k][0]}</span>`).join(''),cnRow=(x,car)=>`<a class="row cnr" href="${esc(x.u)}" target="_blank" rel="noopener"><span class="g">${car?`<b>${esc(car)}</b>　`:''}${cnTags(x)} ${esc(x.t)}<br><span class="s">${cnD(x.d)}　${esc(x.s)}</span></span></a>`;
+const cnTags=x=>(x.k||[]).map(k=>`<span class="ty" style="background:${CNT[k][1]}">${CNT[k][0]}</span>`).join(''),cnRow=(x,car)=>`<a class="row cnr" href="${esc(x.u)}" target="_blank" rel="noopener"><span class="g">${car?`<b>${esc(car)}</b>　`:''}${cnTags(x)} ${esc(x.t)}<br><span class="s">${cnD(x.d)}　${esc(x.s)}</span></span></a>`;
 const cnOf=q=>cnews.m?.[q]?.x||[],cnNew=q=>cnOf(q).filter(x=>cnAge(x.d)<7).length;
 function cnFeed(){
   const all=[],seen=new Set();Object.values(cnews.m||{}).forEach(v=>v.x.forEach(x=>{const k=x.t.replace(/\W/g,'').slice(0,18);if(!seen.has(k)){seen.add(k);all.push([x,v.n])}}));
@@ -669,7 +669,7 @@ function brief(){
   // 股票
   const hold=stkList().filter(x=>x.pos?.type==='hold'&&x.pos.shares);if(hold.length){let dd=0,mv=0,c=0,n=0;const td=ymd(now).replace(/-/g,'');hold.forEach(x=>{const o=stkQ(x.code);if(!o.p)return;mv+=o.p*x.pos.shares;c+=x.pos.cost||0;if(o.y&&o.d===td){dd+=(o.p-o.y)*x.pos.shares;n++}});
     const nw=stkNew(),al=stkAl()[0];if(nw&&al)add(2,'📈',`股票提醒 ${nw} 則：${al.title}`,al.m.replace(/\n/g,'　'),'stock');
-    const X=stk.q?.idx?.TWSE,xi=X?.p&&X.y&&X.d===td?`加權 ${pm((X.p/X.y-1)*100,2)}%、`:'';if(n)add(Math.abs(dd)>mv*.02?2:1,dd>=0?'📈':'📉',`持股今天 ${pm_(dd)}`,`${xi}市值 ${nf(mv)}、帳面 ${pm_(mv-c)}${stkOpen()?'（盤中）':''}`,'stock')}
+    const X=stk.q?.idx?.TWSE,xi=X?.p&&X.y&&X.d===ymd(new Date()).replace(/-/g,'')?`加權 ${(X.p>=X.y?'+':'')+((X.p/X.y-1)*100).toFixed(2)}%、`:'';if(n)add(Math.abs(dd)>mv*.02?2:1,dd>=0?'📈':'📉',`持股今天 ${pm_(dd)}`,`${xi}市值 ${nf(mv)}、帳面 ${pm_(mv-c)}${stkOpen()?'（盤中）':''}`,'stock')}
   // 信貸、待辦、保養、牙醫
   if(loan.bal>0&&loan.next){const n=left(loan.next);if(n<=7)add(n<=3?2:1,'🏦',`信貸 ${n===0?'今天':n+' 天後'}扣款 ${nf(amort()[0]?.[2])}`,'確認扣款帳戶餘額夠。','loan')}
   const od=todo.filter(t=>t.d&&left(t.d)<=0),soon=todo.filter(t=>t.d&&left(t.d)>0&&left(t.d)<=2);if(od.length)add(2,'✅',`待辦：${od.length} 件今天或已過期`,od.slice(0,3).map(t=>t.n).join('、'),'todo');else if(soon.length)add(1,'✅',`待辦：${soon.length} 件這兩天到期`,soon.slice(0,3).map(t=>t.n).join('、'),'todo');
@@ -1052,7 +1052,7 @@ function due(){
   if(tooth.last&&left(addM(tooth.last,6))<=0)return{t:'距離上次洗牙滿半年，可以約了'};return null;
 }
 function nav(){$('nav').innerHTML=[['home','首頁'],['air','空汙'],['train','火車'],['todo','待辦'],['card','刷卡'],['stock','股票'],['loan','信貸'],['mt','保養'],['car','看車'],['tooth','牙醫']].map(([k,t])=>`<button data-t="${k}" class="${k===tab?'on':''}">${t}${(k==='tooth'&&due())||(k==='todo'&&todo.some(t=>t.d&&left(t.d)<=0))||(k==='mt'&&mtAll().some(m=>m.lv===2))||(k==='stock'&&stkNew())||(k==='loan'&&loanDue())?'<i></i>':''}</button>`).join('')}
-function draw(only){if(only&&only!==tab&&!((only==='air'||only==='stock')&&tab==='home'))return;if(only&&tab==='home'&&document.activeElement?.matches('input,select'))return;nav();VIEW[tab]()}
+function draw(only){if(only&&only!==tab&&!((only==='air'||only==='stock')&&tab==='home'))return;if(only&&tab==='home'&&document.activeElement?.matches('input,select'))return;nav();try{VIEW[tab]()}catch(e){console.error(e);$('v').innerHTML=`<div class="box"><b>這頁出錯了</b><div class="s" style="margin-top:6px">${esc(String(e?.message||e))}</div><div class="s">把這段截圖給 Claude 就能修；其他分頁照常可用。</div></div>`}}
 const keepT=()=>{save('tooth',tooth);draw()};
 document.addEventListener('click',async e=>{
   const p=e.target.closest('[data-town],[data-cty]');if(p){const k=p.dataset.cty||p.dataset.town.split('|')[0];
