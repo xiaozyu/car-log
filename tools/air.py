@@ -53,12 +53,13 @@ if len(pts) < 500:
         elif isinstance(o, list):
             for v in o: yield from walk(v)
     lp, lseen = [], set()
-    for prj in ['airbox', 'all']:
+    for prj in ['airbox', 'AS', 'LASS']:
         try:
             d = json.loads(urllib.request.urlopen(urllib.request.Request(f'https://pm25.lass-net.org/API-1.0.0/project/{prj}/latest/', headers={'User-Agent': 'car-log-life'}), timeout=120).read())
         except Exception as e:
             print('LASS', prj, e); continue
-        for x in walk(d):
+        allx = list(walk(d)); print('LASS', prj, '裝置', len(allx), '樣本', json.dumps(allx[0] if allx else d, ensure_ascii=False)[:500])
+        for x in allx:
             try:
                 lat, lon, v = float(x['gps_lat']), float(x['gps_lon']), float(x['s_d0'])
                 ts = x.get('timestamp') or (x.get('date', '') + 'T' + x.get('time', ''))
