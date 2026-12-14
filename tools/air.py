@@ -23,6 +23,14 @@ tot = first.get('@iot.count') or 0
 with cf.ThreadPoolExecutor(6) as ex:
     rest = list(ex.map(page, range(1000, min(tot, 20000), 1000)))
 pts, seen, bad = [], set(), sum(1 for r in rest if r is None)
+ages = []
+for r in [first] + rest:
+    for x in (r or {}).get('value', []):
+        try: ages.append((now - datetime.datetime.fromisoformat(x['Datastreams'][0]['Observations'][0]['phenomenonTime'].replace('Z', '+00:00')).timestamp()) / 3600)
+        except Exception: pass
+ages.sort()
+if ages: print('最新資料距今（小時）：最小', round(ages[0], 2), '中位', round(ages[len(ages) // 2], 1), '1h 內', sum(a < 1 for a in ages), '6h 內', sum(a < 6 for a in ages), '筆數', len(ages))
+print('樣本', json.dumps((first.get('value') or [{}])[0], ensure_ascii=False)[:600])
 for r in [first] + rest:
     for x in (r or {}).get('value', []):
         try:
