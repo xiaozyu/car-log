@@ -18,7 +18,7 @@ def page(skip):
 
 now = time.time()
 first = page(0)
-if not first: raise SystemExit('資料站連不上')
+if not first: print('資料站連不上'); raise SystemExit(0)
 tot = first.get('@iot.count') or 0
 with cf.ThreadPoolExecutor(6) as ex:
     rest = list(ex.map(page, range(1000, min(tot, 20000), 1000)))
@@ -30,7 +30,6 @@ for r in [first] + rest:
         except Exception: pass
 ages.sort()
 if ages: print('最新資料距今（小時）：最小', round(ages[0], 2), '中位', round(ages[len(ages) // 2], 1), '1h 內', sum(a < 1 for a in ages), '6h 內', sum(a < 6 for a in ages), '筆數', len(ages))
-print('樣本', json.dumps((first.get('value') or [{}])[0], ensure_ascii=False)[:600])
 for r in [first] + rest:
     for x in (r or {}).get('value', []):
         try:
@@ -53,12 +52,12 @@ if len(pts) < 500:
         elif isinstance(o, list):
             for v in o: yield from walk(v)
     lp, lseen = [], set()
-    for prj in ['airbox', 'AS', 'LASS']:
+    for prj in ['airbox']:
         try:
             d = json.loads(urllib.request.urlopen(urllib.request.Request(f'https://pm25.lass-net.org/API-1.0.0/project/{prj}/latest/', headers={'User-Agent': 'car-log-life'}), timeout=120).read())
         except Exception as e:
             print('LASS', prj, e); continue
-        allx = list(walk(d)); print('LASS', prj, '裝置', len(allx), '樣本', json.dumps(allx[0] if allx else d, ensure_ascii=False)[:500])
+        allx = list(walk(d))
         for x in allx:
             try:
                 lat, lon, v = float(x['gps_lat']), float(x['gps_lon']), float(x['s_d0'])
@@ -74,6 +73,6 @@ if len(pts) < 500:
         print('LASS', prj, '累計 1 小時內', len(lp))
         if len(lp) > 1500: break
     if len(lp) > len(pts): pts, src = lp, 'LASS 開源空氣盒子'
-if len(pts) < 300: raise SystemExit('兩個來源的有效資料都太少，不更新')
+if len(pts) < 300: print('兩個來源的有效資料都太少，不更新（網頁會改用空品模型）'); raise SystemExit(0)
 os.makedirs('/tmp/air', exist_ok=True)
 json.dump({'at': int(now * 1000), 'src': src, 'n': len(pts), 'bad': bad, 'p': pts}, open('/tmp/air/now.json', 'w'), separators=(',', ':'))

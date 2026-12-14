@@ -1,9 +1,9 @@
 name: 空汙
-# 每 15 分鐘抓一次全台微型感測器（GitHub 排程可能延遲或跳過，網頁看到資料太舊會自己直接抓）
+# 每 30 分鐘抓一次全台微型感測器（GitHub 排程可能延遲或跳過，網頁看到資料太舊會自己直接抓）
 # 結果強制推到 air-data 分支（只留最新一份，不會讓 repo 越長越大）
 on:
   schedule:
-    - cron: '4,19,34,49 * * * *'
+    - cron: '4,34 * * * *'
   workflow_dispatch:
   push:
     branches: [main]
@@ -20,6 +20,7 @@ jobs:
       - run: python3 tools/air.py
       - name: 推到 air-data 分支
         run: |
+          [ -f /tmp/air/now.json ] || { echo '沒有新資料，不推'; exit 0; }
           cd /tmp/air
           git init -q -b air-data
           git config user.name 'air-bot'

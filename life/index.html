@@ -89,6 +89,7 @@ async function getAir(force){
     }
   }catch(e){err=why(e)}
   if(topo&&tab==='air'&&(force||!(Date.now()-all.at<15*6e4)))await getAll();
+  if(!(Date.now()-(sum[k]?.at||0)<3*36e5)){err='';await getModel()}
   busy=false;draw('air');
 }
 // 先拿雲端整理好的全台資料（GitHub Actions 每 15 分鐘抓一次），一個小檔案就能全台上色；太舊或拿不到才自己去資料站抓
@@ -97,6 +98,13 @@ async function getCloud(){
     if(!(Date.now()-d.at<40*6e4))return 0;await getTopo();const by={},ks=ctys();
     for(const[x,y,v,m]of d.p){const t=d.at-m*6e4;if(Date.now()-t>36e5)continue;for(const k of ks){const w=towns(k).find(w=>hit(w,x,y));if(w){const b=by[k]||={at:0,n:0,t:{}};(b.t[w.n]||=[]).push(v);b.n++;b.at=Math.max(b.at,t);break}}}
     for(const k of ks)if(by[k])sum[k]=sumUp(by[k]);else delete sum[k];save('sum',sum);all.at=d.at;save('allAt',all.at);all.cloud=1;return 1}catch{return 0}
+}
+// 感測器資料都太舊時（環境部資料站 2026/12/9 起整批停更），改用 Open-Meteo 空品模型（CAMS），每區用中心點估
+async function getModel(){
+  try{await getTopo();const ks=ctys(),T=[];for(const k of ks)for(const w of towns(k))T.push([k,w]);const by={};
+    for(let i=0;i<T.length;i+=100){const c=T.slice(i,i+100),u=`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${c.map(x=>x[1].c[1].toFixed(3)).join(',')}&longitude=${c.map(x=>x[1].c[0].toFixed(3)).join(',')}&current=pm2_5&timezone=Asia%2FTaipei`;
+      const j=await fetch(u,{signal:AbortSignal.timeout(20000)}).then(r=>{if(!r.ok)throw Error('模型資料 '+r.status);return r.json()});(Array.isArray(j)?j:[j]).forEach((d,n)=>{const v=d?.current?.pm2_5;if(v==null)return;const[k,w]=c[n];const b=by[k]||={at:Date.now(),n:0,t:{},model:1};b.t[w.n]={v:Math.round(v),n:0,hi:Math.round(v)}})}
+    for(const k in by)sum[k]=by[k];save('sum',sum);all.at=Date.now();all.model=1;save('allAt',all.at);return 1}catch(e){err=why(e);return 0}
 }
 // 全台約 1.1 萬個感測器，分批抓、邊抓邊上色
 async function getAll(){
@@ -171,14 +179,14 @@ air(){
   const[fk,fn]=sel?sel.split('|'):vw?[vw,'']:[air.county,air.home],s=sum[fk],x=fn?s?.t?.[fn]:null,v=fn?x?.v:stat(fk),L=lv(v),old=s&&Date.now()-s.at>72e5,w=fn?wxT[fk+'|'+fn]||(wx&&wx.home===fn&&fk===air.county&&Date.now()-wx.at<108e5?wx:null):null;
   const tl=Object.entries(s?.t||{}).sort((a,b)=>b[1].v-a[1].v),home=fk===air.county&&fn===air.home;
   const rows=vw?Object.entries(sum[vw]?.t||{}).sort((a,b)=>b[1].v-a[1].v).map(([n,q])=>['town',vw+'|'+n,n,q.v]):topo?ctys().map(k=>['cty',k,k,stat(k)]).sort((a,b)=>(b[3]??-1)-(a[3]??-1)):[];
-  const sub=fn?x?`PM2.5，${x.n} 個感測器，偏高處 ${x.hi}`:'這區近 1 小時沒有感測資料':tl.length?`PM2.5 各區中位，最高 ${esc(tl[0][0])} ${tl[0][1].v}、最低 ${esc(tl.at(-1)[0])} ${tl.at(-1)[1].v}`:busy?'載入中…':'近 1 小時沒有感測資料';
+  const sub=fn?x?(x.n?`PM2.5，${x.n} 個感測器，偏高處 ${x.hi}`:'PM2.5 模型估計（感測器停更中）'):'這區近 1 小時沒有感測資料':tl.length?`PM2.5 各區中位，最高 ${esc(tl[0][0])} ${tl[0][1].v}、最低 ${esc(tl.at(-1)[0])} ${tl.at(-1)[1].v}`:busy?'載入中…':'近 1 小時沒有感測資料';
   if(!$('mp'))$('v').innerHTML='<div class="air2"><div><div id="ah"></div><div id="mp"></div><div id="am"></div></div><div id="al"></div></div>';
   $('ah').innerHTML=`<div class="hero ah" style="background:${L[2]}"><div class="n">${v??'–'}</div><div class="g"><h1>${esc(fn?(fk===air.county?'':fk+' ')+fn:fk)}　${L[1]}</h1><div>${sub}</div></div></div>
   <div class="r ab">${vw||uvb?'<button class="b p" data-a="tw">← 全台</button>':`<button class="b" data-cty="${esc(air.county)}">${esc(air.county)}</button>`}<button class="b" data-a="gohome">我家 ${esc(air.home)}</button>${fn&&!home?'<button class="b" data-a="sethome">設成我家</button>':`<button class="b" data-a="reload" ${busy?'disabled':''}>${busy?all.done&&all.done<all.tot?`${all.done}/${all.tot}`:'更新中':'更新'}</button>`}</div>`;
   paint();
   $('am').innerHTML=`<div class="lg">${LV.map(l=>`<span style="background:${l[2]}">${l[3]}</span>`).join('')}</div>${err?`<div class="al">${esc(err)}</div>`:''}
   ${w?`<div class="wx"><div><span class="s">${esc(fn)}氣溫</span><b>${w.t}°</b></div><div class="${w.rain[0]>=50?'hot':''}"><span class="s">12h 降雨</span><b>${w.rain[0]}%</b><span class="s">${w.rain[1]}</span></div><div class="${w.gust[0]>=10?'hot':''}"><span class="s">最大陣風</span><b>${w.gust[0].toFixed(0)} m/s</b><span class="s">${w.gust[1]}</span></div></div>`:''}
-  <div class="s" style="margin-bottom:12px">點縣市放大，再點區看細項，可雙指縮放。灰色是沒有感測器。${s?new Date(s.at).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})+(old?'（舊資料）':'')+'，':''}環境部微型感測器近 1 小時中位數，和官方 AQI 會有差。</div>`;
+  <div class="s" style="margin-bottom:12px">點縣市放大，再點區看細項，可雙指縮放。灰色是沒有感測器。${s?new Date(s.at).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})+(old?'（舊資料）':'')+'，':''}${s?.model?'環境部微型感測器資料站從 12/9 起停止更新，目前顯示 Open-Meteo 空品模型（CAMS）估計值，格點約 40 公里，每區用中心點估，看趨勢用，數字和實測會有差。':'環境部微型感測器近 1 小時中位數，和官方 AQI 會有差。'}</div>`;
   $('al').innerHTML=`<div class="box">${rows.map(([t,k,n,q])=>`<button class="row rb" data-${t}="${esc(k)}"><span>${esc(n)}</span><span class="pill" style="background:${lv(q)[2]}">${q??'–'}</span></button>`).join('')||'<span class="s">還沒有資料</span>'}</div>`;
 },
 car(){
