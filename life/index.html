@@ -80,6 +80,7 @@ async function getAir(force){
   if(busy)return;busy=true;err='';draw('air');const k=air.county;
   try{
     await getTopo();draw('air');getWx();
+    if((force||!(Date.now()-(sum[k]?.at||0)<15*6e4))&&await getCloud()){busy=false;draw('air');return}
     if(force||!(Date.now()-(sum[k]?.at||0)<15*6e4)){
       const city=k.replace(/^台(?=[北中南東])/,'臺'),a=await page(city,0),tot=a['@iot.count']||0,more=[],by={},seen=new Set();
       for(let n=1000;n<Math.min(tot,4000);n+=1000)more.push(page(city,n));
@@ -89,6 +90,13 @@ async function getAir(force){
   }catch(e){err=why(e)}
   if(topo&&tab==='air'&&(force||!(Date.now()-all.at<15*6e4)))await getAll();
   busy=false;draw('air');
+}
+// 先拿雲端整理好的全台資料（GitHub Actions 每 15 分鐘抓一次），一個小檔案就能全台上色；太舊或拿不到才自己去資料站抓
+async function getCloud(){
+  try{const r=await fetch('https://raw.githubusercontent.com/xiaozyu/car-log/air-data/now.json?t='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(15000)});if(!r.ok)return 0;const d=await r.json();
+    if(!(Date.now()-d.at<40*6e4))return 0;await getTopo();const by={},ks=ctys();
+    for(const[x,y,v,m]of d.p){const t=d.at-m*6e4;if(Date.now()-t>36e5)continue;for(const k of ks){const w=towns(k).find(w=>hit(w,x,y));if(w){const b=by[k]||={at:0,n:0,t:{}};(b.t[w.n]||=[]).push(v);b.n++;b.at=Math.max(b.at,t);break}}}
+    for(const k of ks)if(by[k])sum[k]=sumUp(by[k]);else delete sum[k];save('sum',sum);all.at=d.at;save('allAt',all.at);all.cloud=1;return 1}catch{return 0}
 }
 // 全台約 1.1 萬個感測器，分批抓、邊抓邊上色
 async function getAll(){

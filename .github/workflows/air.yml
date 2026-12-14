@@ -1,0 +1,29 @@
+name: 空汙
+# 每 15 分鐘抓一次全台微型感測器（GitHub 排程可能延遲或跳過，網頁看到資料太舊會自己直接抓）
+# 結果強制推到 air-data 分支（只留最新一份，不會讓 repo 越長越大）
+on:
+  schedule:
+    - cron: '4,19,34,49 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['tools/air.py', '.github/workflows/air.yml']
+permissions:
+  contents: write
+concurrency: { group: air, cancel-in-progress: true }
+jobs:
+  air:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 tools/air.py
+      - name: 推到 air-data 分支
+        run: |
+          cd /tmp/air
+          git init -q -b air-data
+          git config user.name 'air-bot'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add now.json
+          git commit -q -m "空汙 $(date -u +%FT%TZ)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:air-data
