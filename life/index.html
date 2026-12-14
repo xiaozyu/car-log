@@ -57,6 +57,11 @@ svg.tw{width:100%;height:min(62vh,680px);display:block;background:var(--soft);bo
 :root.dk .od button{background:var(--soft);border-color:var(--line3)}:root.dk .od .on{background:rgba(224,123,0,.15);border-color:#e07b00}
 :root.dk svg.rr .land{fill:#2a332f;stroke:#2a332f}:root.dk svg.tw rect{fill:#1c2a30}
 :root.dk .al{color:var(--ink)}
+.phrk{padding:10px 10px;background:#15171c;color:#eee}.phrk .prow{padding:7px 2px 8px;cursor:pointer;border-bottom:1px solid #ffffff10}
+.phrk .prow.me{background:#ffffff0d;border-radius:8px;cursor:default;padding:7px 6px 8px}.phrk .pn{display:flex;align-items:baseline;gap:6px;margin-bottom:4px}.phrk .pn b{font-size:14.5px}.phrk .pn .pm{margin-left:auto;font-size:11.5px;color:#9aa;white-space:nowrap}.phrk .pk{color:#778;font-size:12px;min-width:22px}
+.phrk .pb{position:relative;display:flex;align-items:center;height:24px}.phrk .pbar{position:relative;height:22px;border-radius:11px;background:linear-gradient(90deg,#e8955a,#f3a33c 60%,#ffd23f);display:flex;justify-content:space-between;align-items:center;padding:0 9px;box-sizing:border-box;min-width:90px}
+.phrk .pbar.est{background:linear-gradient(90deg,#3f444e,#646b78)}.phrk .pbar i,.phrk .pbar em{font-style:normal;font-size:11.5px;color:#2a1a05;font-weight:700;white-space:nowrap}.phrk .pbar.est i,.phrk .pbar.est em{color:#e5e7eb}
+.phrk .pv{margin-left:7px;font-size:15px;white-space:nowrap;color:#fff}.phrk s{position:absolute;top:-1px;width:2px;height:26px;background:#ef4444;text-decoration:none}
 </style></head><body><main><div class="in" id="v"></div></main><nav id="nav"></nav>
 <script>
 'use strict';
@@ -624,18 +629,18 @@ function phDet(n){
   ${phBars(R,x.n)}
   <div class="box s"><a href="https://www.sogi.com.tw/search?q=${encodeURIComponent(x.n)}" target="_blank" rel="noopener">SOGI 價格與評測</a>・<a href="https://www.google.com/search?q=${encodeURIComponent(x.n+' 評測 續航')}" target="_blank" rel="noopener">搜尋評測</a></div>`;
 }
+const PHC={'三星':'#4f8cff','Apple':'#e05ad8','Google':'#3fbf6f','小米／POCO':'#ff8a3d','OPPO':'#2bb3a3','vivo':'#5b7cff','榮耀':'#36c5e0','Motorola':'#9aa4b2','Sony':'#c9d1d9','ASUS':'#ff5d5d','Nothing':'#e5e5e5','SHARP':'#ff6b8a','realme':'#f5c400','HTC':'#7ed957'};
 // 續航大排行：全部手機（含你的 S24U）依續航排，不看價格
 function phRank(){
   const B=PH.find(x=>x.mine),all=PH.filter(x=>!ph.br||x.mine||phBr(x)===ph.br).map(x=>({x,h:phH(x),m:!!(x.ga||x.tg)})).filter(r=>r.h&&(!ph.ro||r.m)).sort((a,b)=>b.h-a.h);
-  const mx=Math.max(26,...all.map(r=>r.h)),brs=[...new Set(PH.filter(x=>!x.mine).map(phBr))].sort((a,b)=>PH.filter(x=>phBr(x)===b).length-PH.filter(x=>phBr(x)===a).length);
+  const mx=1.12*Math.max(24,...all.map(r=>r.h)),brs=[...new Set(PH.filter(x=>!x.mine).map(phBr))].sort((a,b)=>PH.filter(x=>phBr(x)===b).length-PH.filter(x=>phBr(x)===a).length);
   const nM=PH.filter(x=>!x.mine&&(x.ga||x.tg)).length,nA=PH.length-1,hm=h=>`${Math.floor(h)}h${String(Math.round(h%1*60)).padStart(2,'0')}m`;let i=0;
   return`<div class="box"><div class="chips">${['',...brs].map(b=>`<button class="b ${(ph.br||'')===b?'on':''}" data-phbr="${esc(b)}">${b||'全部'}（${b?PH.filter(x=>!x.mine&&phBr(x)===b).length:nA}）</button>`).join('')}</div>
   <div class="chips" style="margin-top:6px"><button class="b ${ph.ro?'':'on'}" data-phro="0">全部 ${nA} 支（含估算）</button><button class="b ${ph.ro?'on':''}" data-phro="1">只看實測 ${nM} 支</button></div>
   <div class="s" style="margin-top:6px"><b style="color:var(--acc)">■</b> 實測（GSMArena 混合使用：通話＋上網＋影片＋遊戲；沒有就用 Tom's Guide）　<b style="color:var(--line3)">■</b> 估算（電池容量推算，僅供參考）　<b style="color:var(--red)">│</b> 你的 S24U ${hm(B.ga)}</div></div>
-  <div class="box">${all.map(r=>{const x=r.x,me=x.mine,rk=me?'—':++i;return`<div ${me?'':`data-ph="${esc(x.n)}"`} style="cursor:${me?'default':'pointer'};padding:7px 0;border-bottom:1px solid var(--line2);${me?'background:var(--soft);border-radius:8px;padding:7px 6px':''}">
-    <div class="row" style="padding:0;border:0"><span class="g"><b class="s" style="display:inline-block;min-width:26px">${rk}</b><b>${esc(x.n)}</b>${me?' <b style="color:var(--red)">你的</b>':''}<br><span class="s" style="margin-left:26px">${x.mah?nf(x.mah)+'mAh・':''}${esc(x.chip)}${x.g?'・'+x.g+'g':''}${x.p?'・'+nf(x.p)+' 元':''}</span></span>
-    <span style="text-align:right;white-space:nowrap"><b>${hm(r.h)}</b><br><span class="s">${r.m?(x.ga?'實測':'實測 TG'):'估'}${me?'':` ${r.h>=B.ga?'+':'−'}${hm(Math.abs(r.h-B.ga))}`}</span></span></div>
-    <div style="position:relative;height:9px;border-radius:5px;background:var(--soft);margin:4px 0 0 26px"><div style="height:9px;border-radius:5px;width:${r.h/mx*100}%;background:${r.m?'var(--acc)':'var(--line3)'};${r.m?'':'opacity:.8'}"></div><div style="position:absolute;top:-3px;left:${B.ga/mx*100}%;width:2px;height:15px;background:var(--red)"></div></div></div>`}).join('')}</div>
+  <div class="box phrk">${all.map(r=>{const x=r.x,me=x.mine,rk=me?'':++i,c=PHC[phBr(x)]||'var(--acc)',d=r.h-B.ga,w=r.h/mx*100;return`<div class="prow${me?' me':''}" ${me?'':`data-ph="${esc(x.n)}"`}>
+    <div class="pn"><span class="pk">${rk}</span><b style="color:${c}">${esc(x.n.replace(/^Samsung Galaxy /,'三星 ').replace(/^Apple /,'').replace(/^Google /,'').replace(/^榮耀 HONOR /,'榮耀 '))}</b>${me?'<b style="color:var(--red);font-size:12px">你的</b>':''}<span class="pm">${[x.mah&&nf(x.mah)+' mAh',x.p&&nf(x.p)+'元'].filter(Boolean).join('・')}</span></div>
+    <div class="pb"><div class="pbar ${r.m?'':'est'}" style="width:${w}%"><i>${me?'基準':(d>=0?'+':'−')+hm(Math.abs(d))}</i><em>${r.m?'實測':'估'}</em></div><b class="pv">${hm(r.h)}</b><s style="left:${B.ga/mx*100}%"></s></div></div>`}).join('')}</div>
   <div class="box s">估算怎麼算：容量 ÷ 每小時耗電，耗電依處理器分級，用已實測的 35 支反推：旗艦晶片 ÷300、次旗艦 ÷330、中階 ÷360、入門 ÷450（入門晶片製程舊、比較耗電，例：REDMI Note 17 Pro 8340mAh 實測只有 17.5 小時）、iPhone ÷265。實測也看版本：同型號歐版電池常較小，詳細頁會註明。查不到電池容量的不列（${PH.filter(x=>!x.mine&&!phH(x)).map(x=>esc(x.n)).join('、')||'無'}）。</div>`;
 }
 // 旗艦大 PK：全部跟你的 S24 Ultra 比
