@@ -472,13 +472,26 @@ const FEELD={
  'Nissan Qashqai':{bat:'2.1 kWh',rear:'後扭力樑（較單純、較省修；乘坐質感通常不如多連桿）',tire:'235/50 R19',acc:'0–100 7.6 秒（Sport 205 匹）',real:'ADAC 實測平均約 18.5 km/L（5.4L/100km），官方 22.5',noise:'第三代 e-Power 在 130 km/h 比上一代安靜 5.6 dB',note:'台灣版沒有全景天窗、只有前驅；電池保固 8 年或 16 萬公里。',src:[['8891','https://c.8891.com.tw/news/22985'],['癮車報','https://www.kingautos.net/371754'],['TVBS','https://cars.tvbs.com.tw/car-news/290936']]},
  'Honda ZR-V':{rear:'後多連桿',real:'日規 WLTC：市區 19.4、郊外／高速 21.7～24.7 km/L',note:'e:HEV 高速時引擎離合器接合直接驅動輪子，高速比 e-Power 少一層轉換損耗。',src:[['癮車報','https://www.kingautos.net/368982']]}};
 let drv=load('drive',{});
+// 用這台車自己的數字寫一段解釋，跟同車型、價位 ±25% 的對手比
+function carExplain(r){
+  const rv=pkRivals(r),G=[r,...rv],n=G.length,rk=(k,hi)=>1+G.filter(x=>hi?x[k]>r[k]:x[k]<r[k]).length,med=k=>{const v=G.map(x=>x[k]).sort((a,b)=>a-b);return v[v.length>>1]};
+  const k=ptOf(r),L=[],turbo=!r.ev&&r.cc&&r.hp/(r.cc/1000)>=90,pw=Math.round(r.pw);
+  const eng=r.ev?`純電，馬達約 ${r.hp} 匹`:k==='e-POWER'?`${(r.cc/1000).toFixed(1)}L 引擎只發電、馬達驅動，約 ${r.hp} 匹`:/油電/.test(r.ft)?`${(r.cc/1000).toFixed(1)}L 油電，綜效約 ${r.hp} 匹`:`${(r.cc/1000).toFixed(1)}L ${turbo?'渦輪':'自然進氣'}${r.ft==='輕油電'?'＋48V 輕油電':''}，約 ${r.hp} 匹`;
+  L.push(['定位',`${r.body}・${r.drive}・${r.seat} 人座，${nf(r.min,1)} 萬起。${n>1?`同車型、同價位一起比的有 ${n-1} 台（下面「同級比較」）。`:'同價位同車型沒有對手可比。'}`]);
+  L.push(['動力',`${eng}，車重 ${nf(r.kg)} kg，每噸 ${pw} 匹${n>1?`（同級第 ${rk('pw',1)}／${n}）`:''}。${pw<85?'偏吃力：載滿人或爬山要深踩，高速超車要提早準備。':pw<110?'市區夠用；高速 100→120 超車要踩深，引擎聲會變大。':pw<140?'不算慢，高速超車輕鬆。':pw<180?'有力，加速明顯比一般家用車快。':'很有力，屬性能等級。'}${!r.ev&&!/油電|e-POWER/.test(r.ft)?(turbo?'渦輪引擎低轉就有扭力，但起步可能晚半拍才推。':'自然進氣反應直接，但要拉到高轉才有力。'):''}`]);
+  const fy=r.ev?null:pk.km/r.eff;L.push(['油耗',r.ev?`約 ${r.eff} 度／百公里，一年 ${nf(pk.km)} km 約用 ${nf(pk.km*r.eff/100)} 度電。`:`約 ${r.eff} km/L${n>1?`（同級第 ${rk('eff',1)}／${n}，同級中位 ${med('eff')}）`:''}，一年開 ${nf(pk.km)} km 約 ${nf(fy)} 公升。${/油電|e-POWER/.test(r.ft)?'市區比高速省。':'高速定速比市區塞車省。'}${me.kmY&&me.kmY<8000?`你一年只開約 ${nf(me.kmY)} km，油耗差距一年也只有幾千元。`:''}`]);
+  const tx=r.ev?null:taxOf(r.cc,/商用|貨卡/.test(r.body));L.push(['稅',r.ev?`電車牌照稅免到 2030 年底；之後若照馬力課，約 ${r.hp} 匹一年 ${nf(evTax(r.hp))}。`:`照 ${nf(r.cc)} cc 課，牌照稅＋燃料費一年約 ${nf(tx)}。${/油電|e-POWER/.test(r.ft)&&r.hp>200?'馬力大但照引擎排氣量繳稅，稅金相對划算。':''}`]);
+  L.push(['尺寸',`${r.kg<1250?'車輕、好停、好開，但隔音和高速穩定感通常較普通。':r.kg<1650?'一般家用大小，停車不太費力。':'車重、車大，乘坐穩，但窄巷和停車格要多注意。'}${r.drive==='四驅'?'四驅：雨天、山路抓地更穩，但油耗和保養多一點。':r.drive==='後驅'?'後驅：操控平衡好，下雨天和載重上坡要留意。':'前驅：最常見、空間效率好，猛加速時方向盤可能會輕微拉扯。'}`]);
+  const ax=PKA.map(([k,t])=>[t,r.s[k]]),g=ax.slice().sort((a,b)=>b[1]-a[1]).slice(0,3),b=ax.slice().sort((a,b)=>a[1]-b[1]).slice(0,2);
+  L.push(['總結',`在全部車款裡相對強在 ${g.map(x=>x[0]).join('、')}，相對弱在 ${b.map(x=>x[0]).join('、')}。`]);
+  return L.map(([t,v])=>`<div style="margin:6px 0"><b>${t}</b>：${v}</div>`).join('');
+}
 function driveBox(r){
   const k=ptOf(r),X=PTX[k],F=FEELD[r.c.q],D=drv[r.c.q]||{c:{},n:''},CK=X.chk.concat(['過坑、減速丘：懸吊硬不硬、後座彈不彈','後座：膝蓋空間、地板高度、椅背角度','視野：A 柱擋不擋、後窗、倒車','車機：開機速度、CarPlay／Android Auto、實體按鍵','駕駛輔助：跟車煞得順不順、車道置中會不會亂拉']),done=CK.filter((_,i)=>D.c[i]).length;
   const f=(t,v)=>v?`<div class="row"><span class="s">${t}</span><span style="text-align:right">${esc(v)}</span></div>`:'';
-  return`<div class="box"><h3>開起來</h3>
-  <div style="margin:6px 0"><span class="ty" style="background:#5b5bd6">${X.t}</span></div>
-  <div style="margin:4px 0"><b>手感</b>：${X.feel}</div><div style="margin:4px 0"><b>油耗</b>：${X.eff}</div><div style="margin:4px 0"><b>稅</b>：${X.tax}<br><span class="s">${X.ex}</span></div>
-  <div class="s" style="margin-top:4px">上面是這種動力的通則，不是這台車的實測。</div>
+  return`<div class="box"><h3>這台車</h3>${carExplain(r)}
+  <div class="s" style="margin-top:4px">以上用這台的規格數字算的，不是試駕實測。</div>
+  <details class="sf"><summary class="s">${X.t}開起來的共通特性</summary><div class="s" style="margin:4px 0">手感：${X.feel}<br>油耗：${X.eff}<br>稅：${X.tax}（${X.ex}）</div></details>
   ${F?`<div style="margin-top:10px"><b>這台查證過的資料</b>${f('電池',F.bat)}${f('後懸吊',F.rear)}${f('輪胎',F.tire)}${f('加速',F.acc)}${f('實際油耗',F.real)}${f('噪音',F.noise)}${F.note?`<div class="s" style="margin-top:4px">${esc(F.note)}</div>`:''}<div class="s">來源：${F.src.map(([t,u])=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`).join('、')}</div></div>`:`<div class="s" style="margin-top:8px">這台還沒有查證過的實測資料（中段加速、實際高速油耗、噪音、懸吊）。跟 Claude 說車名就會去查來補。</div>`}
   <details class="sf" ${done?'open':''}><summary><b>試駕清單</b> <span class="s">${done}/${CK.length}・存在這台裝置</span></summary>
   ${CK.map((t,i)=>`<label class="row" style="justify-content:flex-start;gap:10px;cursor:pointer"><input type="checkbox" class="ck" data-drv="${esc(r.c.q)}" data-i="${i}" ${D.c[i]?'checked':''}><span>${t}</span></label>`).join('')}
