@@ -7,7 +7,7 @@
 :root.dk svg.tw [data-town]{stroke:rgba(0,0,0,.45)}:root.dk svg.map path{stroke:#0f1312}:root.dk svg.tw text,:root.dk svg.map text,:root.dk svg.rr text{fill:#e6ece9!important;stroke:rgba(0,0,0,.75)!important}:root.dk .gal img{background:var(--soft)}:root.dk svg.rr .land{fill:#2a332f;stroke:#2a332f}:root.dk .b.on{background:#1d3d36}:root.dk .airt[style*='#2a3330'],:root.dk .airt[style*='#2a3330'] .s{color:var(--ink)!important}:root.dk .airt,:root.dk .airt .s,:root.dk .hero,:root.dk .hero .s,:root.dk .lg span,:root.dk .pill{color:#17231f}
 *{box-sizing:border-box}html,body{margin:0;height:100%}body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;display:flex;flex-direction:column;height:100dvh}
 main{flex:1;overflow:auto;padding:14px 14px 24px}.in{max-width:1080px;margin:0 auto}
-nav{display:flex;background:var(--pri);padding-bottom:env(safe-area-inset-bottom);flex:none}nav button{flex:1;min-width:0;white-space:nowrap;border:0;background:none;color:#b5cfc8;font:inherit;padding:14px 2px;border-top:3px solid transparent;cursor:pointer}nav button.on{color:#fff;font-weight:700;border-color:#f3c04b}nav i{display:inline-block;width:9px;height:9px;border-radius:50%;background:#ff7d66;margin-left:5px}
+nav{display:flex;background:var(--pri);padding-bottom:env(safe-area-inset-bottom);flex:none}nav button{flex:1;min-width:0;white-space:nowrap;border:0;background:none;color:#b5cfc8;font:inherit;padding:14px 2px;border-top:3px solid transparent;cursor:pointer}nav button.on{color:#fff;font-weight:700;border-color:#f3c04b}nav i{position:absolute;top:5px;right:calc(50% - 20px);width:9px;height:9px;border-radius:50%;background:#ff7d66}
 h1,h2,h3{margin:0;line-height:1.3}h2{font-size:19px;margin:20px 0 9px}h3{font-size:17px}
 button,.b,input,select,textarea{font:inherit;color:inherit}.b{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 15px;border:1px solid var(--line3);border-radius:9px;background:var(--card);text-decoration:none;cursor:pointer;white-space:nowrap}.b.p{background:var(--pri);border-color:var(--pri);color:#fff}.b.on{background:var(--soft);border-color:var(--pri);font-weight:700}
 input,select{min-height:44px;border:1px solid var(--line3);border-radius:9px;background:var(--card);padding:0 11px;min-width:0}:focus-visible{outline:2px solid #c98a00;outline-offset:2px}
@@ -62,6 +62,7 @@ svg.tw{width:100%;height:min(62vh,680px);display:block;background:var(--soft);bo
 .phrk .pb{position:relative;display:flex;align-items:center;height:24px}.phrk .pbar{position:relative;height:22px;border-radius:11px;background:linear-gradient(90deg,#e8955a,#f3a33c 60%,#ffd23f);display:flex;justify-content:space-between;align-items:center;padding:0 9px;box-sizing:border-box;min-width:90px}
 .phrk .pbar.est{background:linear-gradient(90deg,#3f444e,#646b78)}.phrk .pbar i,.phrk .pbar em{font-style:normal;font-size:11.5px;color:#2a1a05;font-weight:700;white-space:nowrap}.phrk .pbar.est i,.phrk .pbar.est em{color:#e5e7eb}
 .phrk .pv{margin-left:7px;font-size:15px;white-space:nowrap;color:#fff}.phrk s{position:absolute;top:-1px;width:2px;height:26px;background:#ef4444;text-decoration:none}
+nav button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 2px 9px!important;font-size:13px;position:relative}nav .ni{font-size:20px;line-height:1.1}
 </style></head><body><main><div class="in" id="v"></div></main><nav id="nav"></nav>
 <script>
 'use strict';
@@ -1418,7 +1419,152 @@ function due(){
   if(tooth.ap?.d){const n=left(tooth.ap.d);if(n>=0&&n<=3)return{t:`牙醫預約：${n===0?'今天':n===1?'明天':n+' 天後'} ${tooth.ap.h||''} ${tooth.ap.n||''}`}; if(n>=0)return null}
   if(tooth.last&&left(addM(tooth.last,6))<=0)return{t:'距離上次洗牙滿半年，可以約了'};return null;
 }
-function nav(){$('nav').innerHTML=[['home','首頁'],['air','空汙'],['train','火車'],['todo','待辦'],['card','刷卡'],['stock','股票'],['loan','信貸'],['mt','保養'],['car','看車'],['phone','手機'],['tooth','牙醫']].map(([k,t])=>`<button data-t="${k}" class="${k===tab?'on':''}">${t}${(k==='tooth'&&due())||(k==='todo'&&todo.some(t=>t.d&&left(t.d)<=0))||(k==='mt'&&mtAll().some(m=>m.lv===2))||(k==='stock'&&stkNew())||(k==='loan'&&loanDue())?'<i></i>':''}</button>`).join('')}
+/* ===== 快速檢舉：照片／影片匯入 → 自動抓時間地點 → 選違規 → 產生檢舉文字 → 開檢舉網站貼上 ===== */
+// 檢舉人資料（姓名、身分證…）只存在這台手機的瀏覽器，不進 GitHub
+let rptL=load('rpt',[]),rptMe=load('rptme',{}),rptCfg=load('rptcfg',{url:'',city:'臺中市'}),rptD=null,rptV=null,rptOpen=null;
+const RPTK=[['方向燈','未依規定使用方向燈（轉彎／變換車道）'],['雙黃線','不依規定駛入來車道（跨越雙黃線）'],['標線','不遵守道路交通標線指示'],['紅燈右轉','紅燈右轉'],['闖紅燈','闖紅燈'],
+ ['轉彎車道','直行車占用轉彎專用車道'],['變換車道','轉彎或變換車道不依標誌標線號誌指示'],['未讓行人','行經行人穿越道未停讓行人'],['人行道','行駛人行道'],['手機','行駛中手持行動電話'],
+ ['安全帽','未依規定戴安全帽'],['逆向','逆向行駛'],['禁行機車','機車行駛禁行機車道'],['兩段式','機車未依規定兩段式左轉'],['路口停車','交岔路口 10 公尺內停車'],['公車站','公車站 10 公尺內停車'],['消防栓','消防栓／消防車出入口 5 公尺內停車'],['併排','併排停車'],['其他','']];
+const RPTDAY=7,rptLeft=t=>Math.ceil((t+RPTDAY*864e5-Date.now())/864e5);
+const rptFmt=t=>{const d=new Date(t),p=n=>String(n).padStart(2,'0');return`${d.getFullYear()-1911}/${p(d.getMonth()+1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`};
+const rptLocal=t=>{const d=new Date(t-new Date(t).getTimezoneOffset()*6e4);return d.toISOString().slice(0,19)};
+// 媒體檔放 Cache Storage（重開 App 草稿還在）；送出後可刪
+const RC='life-rpt-media',rptKey=(id,i)=>`./__rpt/${id}/${i}`;
+async function rptPut(id,files){const c=await caches.open(RC);await Promise.all(files.map((f,i)=>c.put(rptKey(id,i),new Response(f,{headers:{'content-type':f.type||'application/octet-stream','x-name':encodeURIComponent(f.name||'file')}}))))}
+async function rptGet(id,n){const c=await caches.open(RC),o=[];for(let i=0;i<n;i++){const r=await c.match(rptKey(id,i));if(r){const b=await r.blob();o.push(new File([b],decodeURIComponent(r.headers.get('x-name')||'file'),{type:b.type}))}}return o}
+async function rptDel(id){try{const c=await caches.open(RC);for(const k of await c.keys())if(k.url.includes(`/__rpt/${id}/`))await c.delete(k)}catch{}}
+// ---- 從檔案讀時間與 GPS ----
+const rd=async(f,a,b)=>new DataView(await f.slice(a,b).arrayBuffer());
+function exifOf(dv){ // JPEG：DateTimeOriginal、GPS
+  if(dv.getUint16(0)!==0xFFD8)return{};let o=2;
+  while(o<dv.byteLength-4){const m=dv.getUint16(o),L=dv.getUint16(o+2);if(m===0xFFE1&&dv.getUint32(o+4)===0x45786966){const T=o+10,le=dv.getUint16(T)===0x4949,u16=p=>dv.getUint16(p,le),u32=p=>dv.getUint32(p,le);
+    const ifd=p=>{const n=u16(T+p),r={};for(let i=0;i<n;i++){const e=T+p+2+i*12;r[u16(e)]={t:u16(e+2),c:u32(e+4),v:e+8}}return r};
+    const str=e=>{const q=e.c>4?T+u32(e.v):e.v;let s='';for(let i=0;i<e.c-1;i++)s+=String.fromCharCode(dv.getUint8(q+i));return s};
+    const rat=e=>{const q=T+u32(e.v),a=[];for(let i=0;i<3;i++)a.push(u32(q+i*8)/(u32(q+i*8+4)||1));return a[0]+a[1]/60+a[2]/3600};
+    const z=ifd(u32(T+4)),r={};try{if(z[0x8769]){const x=ifd(u32(z[0x8769].v));const s=x[0x9003]||x[0x9004];if(s){const m=str(s).match(/(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d):(\d\d)/);if(m)r.t=new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5],+m[6]).getTime()}}
+      if(z[0x8825]){const g=ifd(u32(z[0x8825].v));if(g[2]&&g[4]){let la=rat(g[2]),lo=rat(g[4]);if(g[1]&&str(g[1])==='S')la=-la;if(g[3]&&str(g[3])==='W')lo=-lo;if(la&&lo)r.ll=[la,lo]}}}catch{}return r}
+    if((m&0xFF00)!==0xFF00)break;o+=2+L}return{}}
+function mp4Of(dv){ // MP4：mvhd 建立時間、Samsung/Android 的 ©xyz 座標
+  const r={},n=dv.byteLength;for(let i=0;i<n-24;i++){const c=dv.getUint32(i);
+    if(c===0x6D766864&&!r.t){const v=dv.getUint8(i+4),s=v===1?Number(dv.getBigUint64(i+8)):dv.getUint32(i+8);if(s>3.5e9)r.t=(s-2082844800)*1000}
+    else if(c===0xA978797A&&!r.ll){let s='';for(let k=i+4;k<Math.min(n,i+60);k++){const ch=dv.getUint8(k);if(ch>=43&&ch<=57)s+=String.fromCharCode(ch);else if(s.length>8)break}const m=s.match(/([+-]\d+\.\d+)([+-]\d+\.\d+)/);if(m)r.ll=[+m[1],+m[2]]}}return r}
+const nameT=n=>{const m=String(n).match(/(20\d\d)[-_]?(\d\d)[-_]?(\d\d)[-_ T]?(\d\d)[-_:]?(\d\d)[-_:]?(\d\d)/);if(!m)return null;const t=new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5],+m[6]).getTime();return Math.abs(Date.now()-t)<400*864e5?t:null};
+async function rptMeta(f){let r={};try{if(/^image\/jpe?g/.test(f.type))r=exifOf(await rd(f,0,256e3));else if(/^video\//.test(f.type)){r=mp4Of(await rd(f,0,Math.min(f.size,3e6)));if(f.size>3e6){const b=mp4Of(await rd(f,f.size-3e6,f.size));r.t??=b.t;r.ll??=b.ll}}}catch{}
+  const nt=nameT(f.name);if(nt){r.src='檔名';r.t=nt}else if(r.t)r.src=/^video/.test(f.type)?'影片資訊':'照片 EXIF';else{r.t=f.lastModified;r.src='檔案修改時間（請確認）'}return r}
+async function rptGeo(ll){try{const j=await(await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&accept-language=zh-TW&lat=${ll[0]}&lon=${ll[1]}`)).json(),a=j.address||{};
+  const city=a.city||a.county||a.state||'',dist=a.suburb||a.town||a.city_district||a.district||'',rd=a.road||a.pedestrian||'',no=a.house_number?a.house_number+'號':'';return(city+dist+rd+no)||j.display_name||''}catch{return''}}
+const rptThumb=f=>new Promise(res=>{const u=URL.createObjectURL(f),done=el=>{try{const c=document.createElement('canvas'),w=el.videoWidth||el.naturalWidth,h=el.videoHeight||el.naturalHeight,s=200/Math.max(w,h);c.width=w*s;c.height=h*s;c.getContext('2d').drawImage(el,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.6))}catch{res('')}URL.revokeObjectURL(u)};
+  if(/^video/.test(f.type)){const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src=u;v.onloadeddata=()=>{v.currentTime=Math.min(1,(v.duration||2)/2)};v.onseeked=()=>done(v);v.onerror=()=>res('');setTimeout(()=>res(''),6000)}
+  else{const i=new Image();i.onload=()=>done(i);i.onerror=()=>res('');i.src=u}});
+// ---- 新增 ----
+async function rptAdd(files){files=[...files].filter(f=>/^(image|video)\//.test(f.type));if(!files.length)return;
+  rptD={id:Date.now(),files,kind:'',plate:'',color:'',car:'',sec:'',loc:'',ll:null,t:null,src:'',busy:1};tab='rpt';rptOpen=null;draw();document.querySelector('main').scrollTop=0;
+  const ms=await Promise.all(files.map(rptMeta));const m=ms.find(x=>x.src!=='檔案修改時間（請確認）')||ms[0];Object.assign(rptD,{t:m.t,src:m.src,ll:ms.find(x=>x.ll)?.ll||null});
+  rptD.thumb=await rptThumb(files.find(f=>/^image/.test(f.type))||files[0]);
+  if(!rptD.ll&&navigator.geolocation&&Date.now()-rptD.t<20*60e3)await new Promise(r=>navigator.geolocation.getCurrentPosition(p=>{rptD.ll=[p.coords.latitude,p.coords.longitude];rptD.llsrc='現在位置（剛拍的才準）';r()},r,{enableHighAccuracy:true,timeout:8000}));
+  if(rptD.ll)rptD.loc=await rptGeo(rptD.ll);rptD.busy=0;draw()}
+const rptDesc=x=>{const k=RPTK.find(a=>a[0]===x.kind),kn=x.kind==='其他'?(x.other||'（請寫違規內容）'):(k?.[1]||'（請選違規項目）'),car=[x.color,x.car].filter(Boolean).join('');
+  return`${x.t?rptFmt(x.t):'（時間）'}，於${x.loc||'（地點）'}，車號 ${x.plate||'（車牌）'}${car?`（${car}）`:''} ${kn}。${x.sec?`影片第 ${x.sec} 秒可見違規過程，車牌清晰可辨。`:''}請依法舉發，謝謝。`};
+// ---- 影片逐格擷取（抓車牌那一格存成照片一起上傳）----
+async function rptGrab(){const v=$('rpv');if(!v?.videoWidth)return;const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);
+  const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.92)),sec=v.currentTime.toFixed(1);rptD.files.push(new File([b],`擷取_${sec}s.jpg`,{type:'image/jpeg'}));if(!rptD.sec)rptD.sec=sec;rptD.thumb=c.width?await rptThumb(rptD.files.at(-1)):rptD.thumb;draw()}
+// ---- 畫面 ----
+const rptSt={d:['未送出','#f0b44a'],s:['已送出','#5b9cff'],ok:['成案','#4fd08a'],no:['不舉發','#ff6b61']};
+const rptMeF=[['n','姓名'],['id','身分證字號'],['tel','手機'],['mail','Email'],['addr','通訊地址']];
+const cp=(t,l)=>`<button class="b" data-rpc="${esc(t)}" ${t?'':'disabled'}>${l}</button>`;
+VIEW.rpt=function(){const X=rptD;let h='';
+  const url=rptCfg.url||'https://www.google.com/search?q='+encodeURIComponent((rptCfg.city||'臺中市')+'政府警察局 交通違規檢舉 網路檢舉');
+  if(X){const fs=X.files||[];
+    h+=`<div class="box"><div class="hd"><h3>${X.edit?'編輯檢舉':'新檢舉'}</h3><button class="lk" data-rp="cancel">取消</button></div>
+    ${X.busy?'<div class="s">讀取時間、位置中…</div>':''}
+    <div class="chips" style="margin-top:6px">${fs.map((f,i)=>`<button class="b" data-rp="vid" data-i="${i}" ${/^video/.test(f.type)?'':'disabled'}>${/^video/.test(f.type)?'▶ 影片':'🖼 照片'} ${esc(f.name.slice(-24))}・${(f.size/1048576).toFixed(1)}MB</button>`).join('')}<label class="b">＋加檔案<input type="file" accept="image/*,video/*" multiple hidden data-rpf="more"></label></div>
+    ${rptV!=null&&fs[rptV]?`<div style="margin-top:8px"><video id="rpv" playsinline controls muted style="width:100%;max-height:50vh;background:#000;border-radius:8px"></video>
+      <input id="rps" type="range" min="0" step="0.1" value="0" style="width:100%"><div class="r" style="gap:6px;flex-wrap:wrap"><span id="rpst" class="s">0.0 秒</span><button class="b" data-rp="st" data-v="-0.2">−0.2s</button><button class="b" data-rp="st" data-v="0.2">+0.2s</button><button class="b p" data-rp="grab">擷取這一格（車牌）</button><button class="b" data-rp="mark">標為違規秒數</button></div>
+      <div class="s">停在車牌最清楚那格按「擷取」，會存成一張照片跟影片一起上傳；警方常要車牌特寫。</div></div>`:''}</div>
+    <div class="box"><div class="s">違規項目</div><div class="chips">${RPTK.map(([k])=>`<button class="b ${X.kind===k?'on':''}" data-rp="kind" data-v="${k}">${k}</button>`).join('')}</div>
+    ${X.kind==='其他'?`<input class="in2" data-rpx="other" placeholder="違規內容" value="${esc(X.other||'')}" style="width:100%;margin-top:6px">`:''}
+    ${/停車|併排|消防/.test(RPTK.find(a=>a[0]===X.kind)?.[1]||'')?'<div class="s" style="margin-top:6px">⚠ 違停現在只有路口 10 公尺、公車站 10 公尺、消防栓 5 公尺內、併排等特定情形能檢舉，一般紅黃線違停不受理。</div>':''}
+    <div class="g2" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
+      <label class="s">車牌<input data-rpx="plate" value="${esc(X.plate)}" placeholder="ABC-1234" style="width:100%;text-transform:uppercase;font-size:20px;font-weight:700"></label>
+      <label class="s">違規秒數（影片）<input data-rpx="sec" value="${esc(X.sec)}" inputmode="decimal" placeholder="例 12.4" style="width:100%"></label>
+      <label class="s">車色<input data-rpx="color" value="${esc(X.color)}" placeholder="白色" style="width:100%"></label>
+      <label class="s">車種<input data-rpx="car" value="${esc(X.car)}" placeholder="自用小客車／機車" style="width:100%"></label></div>
+    <label class="s" style="display:block;margin-top:8px">違規時間 <span>（來源：${esc(X.src||'—')}）</span><input type="datetime-local" step="1" data-rpx="t" value="${X.t?rptLocal(X.t):''}" style="width:100%"></label>
+    ${X.t?`<div class="s" style="color:${rptLeft(X.t)<=1?'var(--red)':'inherit'}">檢舉期限：違規後 ${RPTDAY} 天內，還剩 ${Math.max(0,rptLeft(X.t))} 天${rptLeft(X.t)<=0?'（已過期，警方會不受理）':''}</div>`:''}
+    <label class="s" style="display:block;margin-top:8px">地點 <span>${X.ll?`（${X.llsrc||'檔案 GPS'} ${X.ll[0].toFixed(5)}, ${X.ll[1].toFixed(5)}）`:'（檔案沒有 GPS）'}</span><input data-rpx="loc" value="${esc(X.loc)}" placeholder="○○路與○○路口" style="width:100%"></label>
+    <div class="chips" style="margin-top:6px"><button class="b" data-rp="here">用現在位置</button>${X.ll?`<a class="b" target="_blank" rel="noopener" href="https://www.google.com/maps?q=${X.ll[0]},${X.ll[1]}">地圖確認</a>`:''}</div></div>
+    <div class="box"><div class="hd"><h3>檢舉內容</h3><button class="lk" data-rp="regen">重新產生</button></div>
+    <textarea data-rpx="desc" rows="5" style="width:100%">${esc(X.desc??rptDesc(X))}</textarea>
+    <div class="chips" style="margin-top:8px"><button class="b p" data-rp="go">① 複製內容＋開檢舉網站</button>${navigator.canShare?'<button class="b" data-rp="share">分享檔案</button>':''}<button class="b" data-rp="save">存成未送出</button></div>
+    <div class="s" style="margin-top:6px">網站要你填的欄位，下面一鍵複製；檔案用網站的「選擇檔案」從相簿挑（擷取的那格照片在「下載」）。送出後回來按「② 已送出」。</div>
+    <div class="chips" style="margin-top:6px">${cp(X.plate&&X.plate.toUpperCase(),'車牌')}${cp(X.t&&rptFmt(X.t).split(' ')[0],'日期')}${cp(X.t&&rptFmt(X.t).split(' ')[1],'時間')}${cp(X.loc,'地點')}${cp(RPTK.find(a=>a[0]===X.kind)?.[1]||X.other,'違規項目')}${fs.some(f=>/^擷取/.test(f.name))?'<button class="b" data-rp="dl">下載擷取照片</button>':''}</div>
+    <div class="chips" style="margin-top:6px">${rptMeF.map(([k,l])=>cp(rptMe[k],l)).join('')}</div>
+    <button class="b p" style="width:100%;margin-top:10px" data-rp="sent">② 已送出，存檔</button></div>`;
+  }
+  const L=[...rptL].sort((a,b)=>b.id-a.id),wk=L.filter(x=>Date.now()-x.id<7*864e5).length;
+  h+=X?'':`<div class="box"><h3>快速檢舉</h3><div class="s" style="margin:4px 0 10px">選照片／影片 → 自動抓時間、位置 → 點違規項目、打車牌 → 一鍵複製內容並打開${esc(rptCfg.city)}警察局檢舉網站。<br>行車紀錄器或相簿也可以直接「分享 → 生活台」。</div>
+    <label class="b p" style="width:100%;min-height:60px;font-size:18px">📷 選照片／影片<input type="file" accept="image/*,video/*" multiple hidden data-rpf="new"></label></div>`;
+  h+=`<div class="box"><div class="hd"><h3>檢舉紀錄</h3><span class="s">本週 ${wk}・成案 ${L.filter(x=>x.st==='ok').length}／${L.filter(x=>x.st==='ok'||x.st==='no').length}</span></div>
+    ${L.length?L.map(x=>{const s=rptSt[x.st]||rptSt.d,lf=rptLeft(x.t);return`<div class="row" data-rpo="${x.id}" style="cursor:pointer;gap:10px">${x.thumb?`<img src="${x.thumb}" style="width:64px;height:48px;object-fit:cover;border-radius:6px">`:''}
+      <span class="g"><b>${esc(x.plate||'—')}</b> ${esc(x.kind)}<br><span class="s">${x.t?rptFmt(x.t):''}・${esc((x.loc||'').slice(0,18))}</span></span>
+      <span style="text-align:right"><b style="color:${s[1]}">${s[0]}</b>${x.st==='d'?`<br><span class="s" style="color:${lf<=1?'var(--red)':''}">剩 ${Math.max(0,lf)} 天</span>`:''}</span></div>
+      ${rptOpen===x.id?`<div class="chips" style="padding:4px 0 10px">${x.st==='d'?`<button class="b p" data-rp="edit" data-id="${x.id}">繼續送</button>`:''}${Object.entries(rptSt).map(([k,v])=>`<button class="b ${x.st===k?'on':''}" data-rp="st2" data-id="${x.id}" data-v="${k}">${v[0]}</button>`).join('')}${cp(x.desc,'複製內容')}<button class="b" data-rp="del" data-id="${x.id}">刪除</button></div>`:''}`}).join(''):'<div class="s">還沒有紀錄</div>'}</div>
+  <details class="box"><summary><b>檢舉人資料</b> <span class="s">（實名制必填；只存在這支手機，不會上傳）</span></summary>
+    ${rptMeF.map(([k,l])=>`<label class="s" style="display:block;margin-top:6px">${l}<input data-rpm="${k}" value="${esc(rptMe[k]||'')}" style="width:100%"></label>`).join('')}
+    <label class="s" style="display:block;margin-top:10px">檢舉網站網址（第一次用：按上面按鈕會先搜尋，找到${esc(rptCfg.city)}警察局的檢舉頁後把網址貼這裡）<input data-rpu="url" value="${esc(rptCfg.url)}" placeholder="https://…" style="width:100%"></label>
+    <label class="s" style="display:block;margin-top:6px">縣市<input data-rpu="city" value="${esc(rptCfg.city)}" style="width:100%"></label></details>
+  <div class="box s">注意：違規後 ${RPTDAY} 天內要送；影像要看得到車牌和日期時間；動態違規（方向燈、變換車道）要有前後完整過程。</div>`;
+  $('v').innerHTML=h;
+  if(rptV!=null&&X?.files[rptV])setTimeout(()=>rptVid2(),0)};
+function rptVid2(){const v=$('rpv');if(!v||v.src)return;v.src=URL.createObjectURL(rptD.files[rptV]);v.onloadedmetadata=()=>{const s=$('rps');s.max=v.duration;s.oninput=()=>{v.currentTime=+s.value;$('rpst').textContent=(+s.value).toFixed(1)+' 秒'}};v.ontimeupdate=()=>{const s=$('rps');if(s)s.value=v.currentTime;const t=$('rpst');if(t)t.textContent=v.currentTime.toFixed(1)+' 秒'}}
+const rptCopy=async t=>{try{await navigator.clipboard.writeText(t);return true}catch{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();document.execCommand('copy');a.remove();return true}};
+const rptToast=m=>{let d=$('rptt');if(!d){d=document.createElement('div');d.id='rptt';d.style.cssText='position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#000c;color:#fff;padding:8px 14px;border-radius:20px;z-index:99;font-size:14px';document.body.append(d)}d.textContent=m;d.style.opacity=1;clearTimeout(d.t);d.t=setTimeout(()=>d.style.opacity=0,1600)};
+const rptRec=X=>({id:X.id,t:X.t,loc:X.loc,ll:X.ll,plate:(X.plate||'').toUpperCase(),kind:X.kind,other:X.other,color:X.color,car:X.car,sec:X.sec,desc:X.desc??rptDesc(X),thumb:X.thumb,n:X.files.length,src:X.src});
+async function rptStore(st){const X=rptD,r={...rptRec(X),st,at:Date.now()},i=rptL.findIndex(y=>y.id===X.id);if(i>=0)rptL[i]={...rptL[i],...r};else rptL.push(r);save('rpt',rptL);
+  if(st==='d')await rptPut(X.id,X.files);else await rptDel(X.id);rptD=null;rptV=null;draw()}
+document.addEventListener('click',async e=>{
+  const o=e.target.closest('[data-rpo]');if(o&&!e.target.closest('button,a')){rptOpen=rptOpen===+o.dataset.rpo?null:+o.dataset.rpo;return draw()}
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.rpc!=null){await rptCopy(d.rpc);return rptToast('已複製：'+d.rpc.slice(0,20))}
+  if(d.pin){let p=load('pin',PIN0);if(p.includes(d.pin))p=p.filter(x=>x!==d.pin);else if(p.length>=4)return rptToast('下方最多 4 個，先取消一個 ★');else p=[...p,d.pin];save('pin',p);return draw()}
+  if(!d.rp)return;const X=rptD,a=d.rp;
+  if(a==='cancel'){rptD=null;rptV=null;return draw()}
+  if(a==='vid'){rptV=+d.i;return draw()}
+  if(a==='st'){const v=$('rpv');if(v){v.pause();v.currentTime=Math.max(0,v.currentTime+ +d.v)}return}
+  if(a==='grab')return rptGrab();
+  if(a==='mark'){const v=$('rpv');if(v){X.sec=v.currentTime.toFixed(1);X.desc=null;draw()}return}
+  if(a==='kind'){X.kind=d.v;X.desc=null;return draw()}
+  if(a==='regen'){X.desc=null;return draw()}
+  if(a==='here'){navigator.geolocation?.getCurrentPosition(async p=>{X.ll=[p.coords.latitude,p.coords.longitude];X.llsrc='現在位置';X.loc=await rptGeo(X.ll)||X.loc;X.desc=null;draw()},()=>rptToast('拿不到位置'),{enableHighAccuracy:true,timeout:8000});return}
+  if(a==='dl'){X.files.filter(f=>/^擷取/.test(f.name)).forEach(f=>{const u=URL.createObjectURL(f),l=document.createElement('a');l.href=u;l.download=`${(X.plate||'檢舉').toUpperCase()}_${f.name}`;l.click();setTimeout(()=>URL.revokeObjectURL(u),4000)});return}
+  if(a==='share'){try{await navigator.share({files:X.files,text:X.desc??rptDesc(X)})}catch{}return}
+  if(a==='go'){const t=X.desc??rptDesc(X);await rptCopy(t);rptToast('檢舉內容已複製');if(!X.saved){X.saved=1;const r={...rptRec(X),st:'d',at:Date.now()};const i=rptL.findIndex(y=>y.id===X.id);if(i>=0)rptL[i]={...rptL[i],...r};else rptL.push(r);save('rpt',rptL);rptPut(X.id,X.files)}
+    window.open(rptCfg.url||'https://www.google.com/search?q='+encodeURIComponent((rptCfg.city||'臺中市')+'政府警察局 交通違規檢舉 網路檢舉'),'_blank');return}
+  if(a==='save')return rptStore('d');
+  if(a==='sent')return rptStore('s');
+  const r=rptL.find(y=>y.id===+d.id);
+  if(a==='st2'&&r){r.st=d.v;save('rpt',rptL);if(d.v!=='d')rptDel(r.id);return draw()}
+  if(a==='del'&&r){rptL=rptL.filter(y=>y!==r);save('rpt',rptL);rptDel(r.id);rptOpen=null;return draw()}
+  if(a==='edit'&&r){rptD={...r,files:await rptGet(r.id,r.n||0),edit:1,busy:0};rptV=null;rptOpen=null;draw();document.querySelector('main').scrollTop=0}
+});
+document.addEventListener('change',e=>{const t=e.target,d=t.dataset||{};
+  if(d.rpf){const fs=[...t.files];t.value='';if(d.rpf==='more'&&rptD){rptD.files.push(...fs);return draw()}return rptAdd(fs)}
+  if(d.rpm!=null){rptMe[d.rpm]=t.value.trim();save('rptme',rptMe);return}
+  if(d.rpu!=null){rptCfg[d.rpu]=t.value.trim();save('rptcfg',rptCfg);return draw()}
+  if(d.rpx&&rptD){if(d.rpx==='t'){rptD.t=t.value?new Date(t.value).getTime():null;rptD.src='手動';rptD.desc=null;return draw()}
+    if(d.rpx==='desc'){rptD.desc=t.value;return}rptD[d.rpx]=d.rpx==='plate'?t.value.toUpperCase().trim():t.value.trim();rptD.desc=null;const ta=document.querySelector('[data-rpx="desc"]');if(ta)ta.value=rptDesc(rptD)}});
+// 從相簿／行車紀錄器「分享 → 生活台」進來的檔案（Android 安裝版）
+(async()=>{if(!/[?&]share=1/.test(location.search))return;try{const c=await caches.open('life-share'),ks=await c.keys(),fs=[];for(const k of ks){const r=await c.match(k),b=await r.blob();fs.push(new File([b],decodeURIComponent(r.headers.get('x-name')||'file'),{type:b.type,lastModified:+r.headers.get('x-mod')||Date.now()}));await c.delete(k)}
+  history.replaceState(null,'',location.pathname);if(fs.length)rptAdd(fs)}catch(e){console.error(e)}})();
+// ===== 底部選單：固定 4 個 + 「更多」 =====
+const TABS=[['home','首頁','🏠'],['rpt','檢舉','📷'],['air','空汙','🌫'],['train','火車','🚆'],['todo','待辦','✅'],['card','刷卡','💳'],['stock','股票','📈'],['loan','信貸','🏦'],['mt','保養','🔧'],['car','看車','🚗'],['phone','手機','📱'],['tooth','牙醫','🦷']];
+const PIN0=['home','rpt','stock','car'];
+const tabDot=k=>(k==='tooth'&&due())||(k==='todo'&&todo.some(t=>t.d&&left(t.d)<=0))||(k==='mt'&&mtAll().some(m=>m.lv===2))||(k==='stock'&&stkNew())||(k==='loan'&&loanDue())||(k==='rpt'&&rptL.some(x=>x.st==='d'&&rptLeft(x.t)<=1));
+VIEW.more=function(){const p=load('pin',PIN0);
+  $('v').innerHTML=`<div class="box"><h3>全部功能</h3><div class="s" style="margin-top:2px">點 ☆ 釘到下方選單（最多 4 個，其他都在「更多」）</div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px">${TABS.map(([k,t,i])=>`<div style="position:relative"><button class="b" data-t="${k}" style="width:100%;min-height:84px;flex-direction:column;gap:2px;font-size:15px"><span style="font-size:26px">${i}</span>${t}${tabDot(k)?' <b style="color:var(--red)">●</b>':''}</button>
+    <button data-pin="${k}" style="position:absolute;top:2px;right:2px;border:0;background:none;font-size:19px;padding:6px;cursor:pointer;color:${p.includes(k)?'#f0b44a':'var(--mut)'}">${p.includes(k)?'★':'☆'}</button></div>`).join('')}</div></div>`};
+function nav(){const p=load('pin',PIN0).filter(k=>TABS.some(t=>t[0]===k)),inP=p.includes(tab),hid=TABS.filter(t=>!p.includes(t[0]));$('nav').innerHTML=p.map(k=>{const[,t,ic]=TABS.find(x=>x[0]===k);return`<button data-t="${k}" class="${k===tab?'on':''}"><span class="ni">${ic}</span>${t}${tabDot(k)?'<i></i>':''}</button>`}).join('')+`<button data-t="more" class="${!inP?'on':''}"><span class="ni">☰</span>${!inP&&tab!=='more'?(TABS.find(x=>x[0]===tab)||[,'更多'])[1]:'更多'}${hid.some(t=>tabDot(t[0]))?'<i></i>':''}</button>`}
 /* 手機返回鍵／返回手勢：每換一頁就記一筆瀏覽紀錄，按返回回到上一頁（含捲動位置），回到第一頁再按才離開 */
 const navK=()=>JSON.stringify([tab,phd,cdet,cstk,stkEd,cv,ph.v||'rank']);let navLast=null,navPop=false;
 function navSync(){const k=navK();if(k===navLast)return;const M=document.querySelector('main');
@@ -1522,7 +1668,7 @@ document.addEventListener('change',e=>{const q=e.target.dataset?.drv;if(!q)retur
 const fresh=()=>{if(!topo||!(Date.now()-(sum[air.county]?.at||0)<15*6e4)||(tab==='air'&&!(Date.now()-all.at<15*6e4)))getAir()};
 addEventListener('resize',()=>{if(tab==='train')trPaint();if(tab==='air')paint()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(tab==='air'||tab==='home'))fresh()});
-if(location.hash==='#stock')tab='stock';if(location.hash==='#loan')tab='loan';
+if(location.hash==='#stock')tab='stock';if(location.hash==='#loan')tab='loan';if(location.hash==='#rpt'||/[?&]share=1/.test(location.search))tab='rpt';
 draw();fresh();getStk();
 setInterval(()=>{if(!document.hidden&&stkOpen())getStk()},3*6e4);
 document.addEventListener('change',e=>{const mf=e.target.dataset?.mef;if(mf){me[mf]=mf==='kmY'?Math.max(0,+e.target.value||0):e.target.value;save('me',me);if(mf==='kmY')pk.km=me.kmY,save('carpick',pk);return draw()}if(e.target.matches?.('[data-pkmd]')){pk.md=e.target.value;save('carpick',pk);pkDraw();document.querySelector('#pkres')?.scrollIntoView({behavior:'smooth'});return}if(e.target.matches?.('[data-pkbr]')){pk.br=e.target.value;save('carpick',pk);draw();return}if(e.target.matches?.('[data-pksk]')){pk.sk=e.target.value;delete pk.sd;pk.n=20;save('carpick',pk);return pkUpd()}const k=e.target.dataset?.pk;if(!k)return;const v=+e.target.value;if(!(v>=0))return;pk[k]=v;save('carpick',pk);pkDraw()});
