@@ -1473,7 +1473,7 @@ const rptSt={d:['未送出','#f0b44a'],s:['已送出','#5b9cff'],ok:['成案','#
 const rptMeF=[['n','姓名'],['id','身分證字號'],['tel','手機'],['mail','Email'],['addr','通訊地址']];
 const cp=(t,l)=>`<button class="b" data-rpc="${esc(t)}" ${t?'':'disabled'}>${l}</button>`;
 VIEW.rpt=function(){const X=rptD;let h='';
-  const url=rptCfg.url||'https://www.google.com/search?q='+encodeURIComponent((rptCfg.city||'臺中市')+'政府警察局 交通違規檢舉 網路檢舉');
+  const url=rptCfg.url||((rptCfg.city||'臺中市')==='臺中市'?'https://suggest.police.taichung.gov.tw/traffic/traffic_send.jsp':'https://eviolation.sipa.gov.tw/eViolation/areainfo.jsp');
   if(X){const fs=X.files||[];
     h+=`<div class="box"><div class="hd"><h3>${X.edit?'編輯檢舉':'新檢舉'}</h3><button class="lk" data-rp="cancel">取消</button></div>
     ${X.busy?'<div class="s">讀取時間、位置中…</div>':''}
@@ -1511,7 +1511,7 @@ VIEW.rpt=function(){const X=rptD;let h='';
       ${rptOpen===x.id?`<div class="chips" style="padding:4px 0 10px">${x.st==='d'?`<button class="b p" data-rp="edit" data-id="${x.id}">繼續送</button>`:''}${Object.entries(rptSt).map(([k,v])=>`<button class="b ${x.st===k?'on':''}" data-rp="st2" data-id="${x.id}" data-v="${k}">${v[0]}</button>`).join('')}${cp(x.desc,'複製內容')}<button class="b" data-rp="del" data-id="${x.id}">刪除</button></div>`:''}`}).join(''):'<div class="s">還沒有紀錄</div>'}</div>
   <details class="box"><summary><b>檢舉人資料</b> <span class="s">（實名制必填；只存在這支手機，不會上傳）</span></summary>
     ${rptMeF.map(([k,l])=>`<label class="s" style="display:block;margin-top:6px">${l}<input data-rpm="${k}" value="${esc(rptMe[k]||'')}" style="width:100%"></label>`).join('')}
-    <label class="s" style="display:block;margin-top:10px">檢舉網站網址（第一次用：按上面按鈕會先搜尋，找到${esc(rptCfg.city)}警察局的檢舉頁後把網址貼這裡）<input data-rpu="url" value="${esc(rptCfg.url)}" placeholder="https://…" style="width:100%"></label>
+    <label class="s" style="display:block;margin-top:10px">檢舉網站網址（空白＝臺中市警察局交通違規檢舉系統；其他縣市會開警政署的各縣市檢舉專區列表）<input data-rpu="url" value="${esc(rptCfg.url)}" placeholder="https://…" style="width:100%"></label>
     <label class="s" style="display:block;margin-top:6px">縣市<input data-rpu="city" value="${esc(rptCfg.city)}" style="width:100%"></label></details>
   <div class="box s">注意：違規後 ${RPTDAY} 天內要送；影像要看得到車牌和日期時間；動態違規（方向燈、變換車道）要有前後完整過程。</div>`;
   $('v').innerHTML=h;
@@ -1539,7 +1539,7 @@ document.addEventListener('click',async e=>{
   if(a==='dl'){X.files.filter(f=>/^擷取/.test(f.name)).forEach(f=>{const u=URL.createObjectURL(f),l=document.createElement('a');l.href=u;l.download=`${(X.plate||'檢舉').toUpperCase()}_${f.name}`;l.click();setTimeout(()=>URL.revokeObjectURL(u),4000)});return}
   if(a==='share'){try{await navigator.share({files:X.files,text:X.desc??rptDesc(X)})}catch{}return}
   if(a==='go'){const t=X.desc??rptDesc(X);await rptCopy(t);rptToast('檢舉內容已複製');if(!X.saved){X.saved=1;const r={...rptRec(X),st:'d',at:Date.now()};const i=rptL.findIndex(y=>y.id===X.id);if(i>=0)rptL[i]={...rptL[i],...r};else rptL.push(r);save('rpt',rptL);rptPut(X.id,X.files)}
-    window.open(rptCfg.url||'https://www.google.com/search?q='+encodeURIComponent((rptCfg.city||'臺中市')+'政府警察局 交通違規檢舉 網路檢舉'),'_blank');return}
+    window.open(rptCfg.url||((rptCfg.city||'臺中市')==='臺中市'?'https://suggest.police.taichung.gov.tw/traffic/traffic_send.jsp':'https://eviolation.sipa.gov.tw/eViolation/areainfo.jsp'),'_blank');return}
   if(a==='save')return rptStore('d');
   if(a==='sent')return rptStore('s');
   const r=rptL.find(y=>y.id===+d.id);
