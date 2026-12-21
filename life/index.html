@@ -1642,7 +1642,30 @@ document.addEventListener('change',e=>{const t=e.target,d=t.dataset||{};
 (async()=>{if(!/[?&]share=1/.test(location.search))return;try{const c=await caches.open('life-share'),ks=await c.keys(),fs=[];for(const k of ks){const r=await c.match(k),b=await r.blob();fs.push(new File([b],decodeURIComponent(r.headers.get('x-name')||'file'),{type:b.type,lastModified:+r.headers.get('x-mod')||Date.now()}));await c.delete(k)}
   history.replaceState(null,'',location.pathname);if(fs.length)rptAdd(fs)}catch(e){console.error(e)}})();
 // ===== 底部選單：固定 4 個 + 「更多」 =====
-const TABS=[['home','首頁','🏠'],['rpt','檢舉','📷'],['air','空汙','🌫'],['train','火車','🚆'],['todo','待辦','✅'],['card','刷卡','💳'],['stock','股票','📈'],['loan','信貸','🏦'],['mt','保養','🔧'],['car','看車','🚗'],['phone','手機','📱'],['tooth','牙醫','🦷']];
+
+/* ===== 歷史：中國歷代興衰 → 台灣 → 中華民國在台每一任 ===== */
+let HS=null,hv=load('hv','roc'),hq='';
+async function getHist(){if(HS)return;try{HS=await(await fetch('hist/hist.json',{cache:'no-cache'})).json()}catch{HS={err:1}}if(tab==='hist')draw()}
+VIEW.hist=function(){if(!HS){getHist();$('v').innerHTML='<div class="box s">載入中…</div>';return}if(HS.err){$('v').innerHTML='<div class="box">載入失敗，連上網路後再開一次。</div>';HS=null;return}
+  const seg=`<div class="seg" style="margin-bottom:10px">${[['cyc','興衰規律'],['cn','中國歷代'],['tw','台灣'],['roc','民國在台']].map(([k,t])=>`<button class="${hv===k?'on':''}" data-hv="${k}">${t}</button>`).join('')}</div>`;
+  const li=a=>`<ul style="margin:4px 0 0;padding-left:20px">${a.map(x=>`<li style="margin:3px 0">${esc(x)}</li>`).join('')}</ul>`,tag=(t,c)=>`<b style="color:var(${c})">${t}</b>`;
+  let h='';
+  if(hv==='cyc')h=`<div class="box"><h3>兩千年反覆出現的五件事</h3><div class="s" style="margin:2px 0 8px">讀各朝代時對照這五條，大部分興衰都能歸類。</div>${HS.cyc.map(([t,v])=>`<div style="margin:10px 0"><b>${esc(t)}</b><div>${esc(v)}</div></div>`).join('')}</div>
+    <div class="box s">時間軸：夏商周 → 秦 → 漢 → 魏晉南北朝 → 隋 → 唐 → 五代十國 → 宋 → 元 → 明 → 清 → 中華民國（1912）→ 1949 政府遷台；台灣另有原住民、荷西、明鄭、清治、日治各段。</div>`;
+  if(hv==='cn')h=HS.cn.map(x=>`<details class="box"><summary><b>${esc(x.n)}</b> <span class="s">${esc(x.y)}</span><div class="s" style="margin-top:2px">${esc(x.les)}</div></summary>
+    <div style="margin-top:8px">${tag('興','--grn')}　${esc(x.rise)}</div><div style="margin-top:6px">${tag('盛','--acc')}　${esc(x.peak)}</div><div style="margin-top:6px">${tag('衰','--red')}　${esc(x.fall)}</div></details>`).join('');
+  if(hv==='tw')h=`<h2 style="margin-top:4px">台灣</h2>${HS.tw0.map(x=>`<details class="box"><summary><b>${esc(x.n)}</b> <span class="s">${esc(x.y)}</span></summary>${li(x.pts)}</details>`).join('')}
+    <h2>中華民國在大陸</h2>${HS.roc0.map(x=>`<details class="box"><summary><b>${esc(x.n)}</b> <span class="s">${esc(x.y)}</span></summary>${li(x.pts)}</details>`).join('')}
+    <div class="box s">1949 後接「民國在台」分頁，照每一任總統分段。</div>`;
+  if(hv==='roc'){const q=hq.trim(),L=HS.roc.filter(x=>!q||JSON.stringify(x).includes(q));
+    h=`<div class="box"><input data-hq value="${esc(hq)}" placeholder="搜尋：例 健保、ECFA、戒嚴、關稅" style="width:100%"><div class="s" style="margin-top:6px">每一任：當時背景、重大事件，以及「問題 → 怎麼處理 → 結果與爭議」。1996 前總統由國民大會選出、一任 6 年；1996 起直選、一任 4 年。</div></div>
+    ${L.map((x,i)=>`<details class="box" ${q||i===L.length-1?'open':''}><summary><b>${esc(x.y)}</b>　${esc(x.p)}<div style="margin-top:2px"><b style="color:var(--acc)">${esc(x.t)}</b>${x.ctx?` <span class="s">${esc(x.ctx)}</span>`:''}</div></summary>
+      <div class="s" style="margin-top:8px">重大事件</div>${li(x.ev)}
+      <div class="s" style="margin-top:10px">問題 → 怎麼處理 → 結果</div>${x.iss.map(([a,b,c])=>`<div style="margin:8px 0;padding:8px;border-radius:8px;background:var(--soft)"><div>${tag('問題','--red')}　${esc(a)}</div><div style="margin-top:3px">${tag('處理','--acc')}　${esc(b)}</div><div style="margin-top:3px">${tag('結果','--grn')}　${esc(c)}</div></div>`).join('')}</details>`).join('')||'<div class="box s">找不到</div>'}`}
+  $('v').innerHTML=seg+h+`<div class="s" style="margin:10px 2px">資料整理到 ${esc(HS.upd)}。政治事件盡量寫事實與各方說法，評價留給你判斷。</div>`};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-hv]');if(!b)return;hv=b.dataset.hv;save('hv',hv);draw();document.querySelector('main').scrollTop=0});
+{let th=0;document.addEventListener('input',e=>{if(!e.target.matches?.('[data-hq]'))return;hq=e.target.value;clearTimeout(th);th=setTimeout(()=>{const p=e.target.selectionStart;draw();const i=document.querySelector('[data-hq]');if(i){i.focus();i.setSelectionRange(p,p)}},350)})}
+const TABS=[['home','首頁','🏠'],['rpt','檢舉','📷'],['air','空汙','🌫'],['train','火車','🚆'],['todo','待辦','✅'],['card','刷卡','💳'],['stock','股票','📈'],['loan','信貸','🏦'],['mt','保養','🔧'],['car','看車','🚗'],['phone','手機','📱'],['tooth','牙醫','🦷'],['hist','歷史','📜']];
 const PIN0=['home','rpt','stock','car'];
 const tabDot=k=>(k==='tooth'&&due())||(k==='todo'&&todo.some(t=>t.d&&left(t.d)<=0))||(k==='mt'&&mtAll().some(m=>m.lv===2))||(k==='stock'&&stkNew())||(k==='loan'&&loanDue())||(k==='rpt'&&rptL.some(x=>x.st==='d'&&rptLeft(x.t)<=1));
 VIEW.more=function(){const p=load('pin',PIN0);
