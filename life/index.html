@@ -774,23 +774,23 @@ function curHTML(c){return`${depBox(c)}<dl>${c.spec.map(x=>`<dt>${esc(x[0])}</dt
 
 /* ===== 跟你現在的 Luxgen U6 Turbo（2014）比 ===== */
 let u6=load('u6',{eff:9.5});
-const U6={n:'Luxgen U6 Turbo 2014',cc:1798,hp:172,kg:1575,eff:12.4,seat:5,drive:'前驅',ft:'汽油'};
+const U6={n:'Luxgen U6 Turbo 2.0T 2014',cc:1998,hp:170,kg:1505,eff:13.5,seat:5,drive:'前驅',ft:'汽油'};
 function u6Box(r){if(!r)return'';const U={...U6,pw:U6.hp/U6.kg*1000},gas=pk.gas,km=pk.km,ue=+u6.eff||9.5;
   const uf=km/ue*gas,ut=taxOf(U.cc),hy=!r.ev&&r.ft!=='汽油'&&r.ft!=='柴油',kr=hy?Math.max(.85,ue/U.eff):ue/U.eff,re=r.ev?0:r.eff*kr,cf=r.ev?km*r.eff/100*(pk.el||(pk.chg?3:9)):km/re*gas,ct=r.ev?0:r.taxY;
   const dd=(a,b,better,u='',f=0)=>{const d=b-a;if(!d)return'<span class="s">一樣</span>';const g=better==='hi'?d>0:d<0;return`<b style="color:var(${g?'--grn':'--red'})">${d>0?'+':'−'}${nf(Math.abs(d),f)}${u}</b>`};
   const tr=(t,a,b,d)=>`<tr><td class="s">${t}</td><td>${a}</td><td><b>${b}</b></td><td style="text-align:right">${d}</td></tr>`;
   const pt=r.ev?'純電':/e-POWER/.test(ptOf(r))?'e-POWER':/油電/.test(r.ft)?'油電':r.ft,sv=uf+ut-cf-ct;
   const L=[];
-  if(r.pw>U.pw*1.08)L.push(`<b>更有力</b>：每噸 ${Math.round(r.pw)} 匹 vs U6 ${Math.round(U.pw)} 匹，起步、超車會明顯輕鬆。`);else if(r.pw<U.pw*.92)L.push(`<b>比 U6 肉</b>：每噸 ${Math.round(r.pw)} 匹 vs U6 ${Math.round(U.pw)} 匹。U6 的 1.8T 扭力來得早，換這台高速超車要更早踩。${r.ev||pt!=='汽油'?'不過馬達起步是即時扭力，0–60 市區反而可能不輸。':''}`);else L.push(`<b>力道差不多</b>：每噸 ${Math.round(r.pw)} 匹 vs U6 ${Math.round(U.pw)} 匹。`);
+  if(r.pw>U.pw*1.08)L.push(`<b>更有力</b>：每噸 ${Math.round(r.pw)} 匹 vs U6 ${Math.round(U.pw)} 匹，起步、超車會明顯輕鬆。`);else if(r.pw<U.pw*.92)L.push(`<b>比 U6 肉</b>：每噸 ${Math.round(r.pw)} 匹 vs U6 ${Math.round(U.pw)} 匹。U6 的 2.0T 有 26.1 公斤米扭力、2,400 轉就出來，換這台高速超車要更早踩。${r.ev||pt!=='汽油'?'不過馬達起步是即時扭力，0–60 市區反而可能不輸。':''}`);else L.push(`<b>力道差不多</b>：每噸 ${Math.round(r.pw)} 匹 vs U6 ${Math.round(U.pw)} 匹。`);
   L.push(r.ev?`<b>完全不用加油</b>：U6 一年油錢約 ${nf(uf)}，這台電費約 ${nf(cf)}。`:`<b>油耗</b>：官方 ${r.eff} vs U6 ${U.eff} km/L。U6 你實際約 ${ue}，${hy?`油電實際通常比較接近官方，這台抓 ${Math.round(kr*100)}%，約 ${re.toFixed(1)} km/L。`:`照同比例換算這台實際約 ${re.toFixed(1)} km/L。`}`);
   if(pt!=='汽油')L.push(`<b>開起來不同</b>：${pt==='純電'?'沒有引擎聲、沒有換檔，安靜很多；要有地方充電。':pt==='e-POWER'?'全程馬達驅動，像電車的線性加速，引擎只在背後發電；高速油耗會比市區差。':'低速常用電跑，停走路況很省；U6 那種渦輪後段推背感會少一點。'}`);
-  L.push(`<b>安全配備差一個世代</b>：U6 2014 沒有自動緊急煞車（AEB）、主動車距巡航（ACC）、車道維持；2026 年新車多數都有，詳細要看各等級配備表。`);
+  L.push(`<b>安全配備差一個世代</b>：U6 有前車碰撞「警示」（FCW）和車道偏離警示，但只會叫、不會自己煞；沒有自動緊急煞車（AEB）、主動車距巡航（ACC）、車道維持。2026 年新車多數都有，細節看各等級配備表。`);
   if(r.kg<U.kg-150)L.push(`<b>車比較輕小</b>（${nf(r.kg)} vs ${nf(U.kg)} kg）：好停、好鑽，但高速穩定、隔音可能不如 U6 那種厚重感。`);else if(r.kg>U.kg+150)L.push(`<b>車更大更重</b>（${nf(r.kg)} vs ${nf(U.kg)} kg）：更穩，但巷弄、停車格要多留意。`);
   if(r.seat!==U.seat)L.push(`<b>座位</b>：${r.seat} 人座（U6 5 人座）。`);
   if(r.drive!==U.drive)L.push(`<b>驅動</b>：${r.drive}（U6 前驅）。`);
   return`<div class="box"><h3>跟你的 U6 比</h3><div class="s" style="margin:2px 0 8px">一年 ${nf(km)} km、油價 ${gas} 元算（在「挑車 → 你的狀況」可改）。你的 U6 實際油耗 <input data-u6eff inputmode="decimal" value="${ue}" style="width:64px;padding:2px 6px"> km/L</div>
   <table style="width:100%;border-collapse:collapse;font-size:14px"><tr class="s"><td></td><td>你的 U6</td><td>這台</td><td style="text-align:right">差</td></tr>
-  ${tr('動力',`1.8T ${U.hp} 匹`,`${r.ev?'純電':(r.cc/1000).toFixed(1)+'L '+pt} ${r.hp} 匹`,dd(U.hp,r.hp,'hi','匹'))}
+  ${tr('動力',`2.0T ${U.hp} 匹`,`${r.ev?'純電':(r.cc/1000).toFixed(1)+'L '+pt} ${r.hp} 匹`,dd(U.hp,r.hp,'hi','匹'))}
   ${tr('每噸馬力',Math.round(U.pw),Math.round(r.pw),dd(Math.round(U.pw),Math.round(r.pw),'hi'))}
   ${tr('車重',nf(U.kg)+' kg',nf(r.kg)+' kg',dd(U.kg,r.kg,'lo',' kg'))}
   ${tr('油耗（實際）',r.ev?ue+' km/L':ue+' km/L',r.ev?r.eff+' 度/百km':'約 '+re.toFixed(1)+' km/L','')}
@@ -799,7 +799,7 @@ function u6Box(r){if(!r)return'';const U={...U6,pw:U6.hp/U6.kg*1000},gas=pk.gas,
   ${tr('一年合計',nf(uf+ut),nf(cf+ct),dd(uf+ut,cf+ct,'lo'))}</table>
   <div style="margin-top:8px">${sv>0?`換這台每年約省 <b style="color:var(--grn)">${nf(sv)}</b> 元（每月 ${nf(sv/12)}）。`:sv<0?`換這台每年反而多花約 <b style="color:var(--red)">${nf(-sv)}</b> 元。`:''}<span class="s">只算油錢和稅，保險、保養、車價另計。</span></div>
   ${L.map(x=>`<div style="margin:6px 0">${x}</div>`).join('')}
-  <div class="s">U6 數字：1.8L 渦輪 172 匹、約 1,575 kg、官方油耗約 12.4 km/L（約略值）；實際油耗用你填的。</div></div>`}
+  <div class="s">U6 2.0T（2014 原型）：1,998cc 渦輪 170ps／26.1kgm、6 速手自排、1,505 kg、能源局 13.5 km/L（8891 車主平均 12.1）；實際油耗用你填的。稅照 2.0L 級距算。</div></div>`}
 document.addEventListener('change',e=>{if(e.target.dataset?.u6eff==null)return;const v=+e.target.value;if(v>3&&v<40){u6.eff=v;save('u6',u6);draw()}});
 function carDet(q){
   pkRows();const r=rowOf(q),c=CARS.find(x=>x.q===bq(q)),VS=r?.c.base?pkLast.filter(x=>x.c.base===r.c.base).sort((a,b)=>a.min-b.min):[],n=r?.c.n||c?.n||q,rv=r?pkRivals(r):[],N=cnOf(q);
