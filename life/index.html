@@ -773,8 +773,26 @@ const rowOf=q=>pkLast.find(r=>r.c.q===q)||pkLast.find(r=>r.c.base===q),rowList=(
 function curHTML(c){return`${depBox(c)}<dl>${c.spec.map(x=>`<dt>${esc(x[0])}</dt><dd>${esc(x[1])}${x[2]?` <a class="s" href="${esc(x[2])}" target="_blank" rel="noopener">來源</a>`:''}</dd>`).join('')}</dl>${c.tip?`<div class="al" style="margin:8px 0">${esc(c.tip)}</div>`:''}<b>車友實際回饋</b><ul>${c.fb.map(x=>`<li>${esc(x[0])}${x[2]?` <a class="s" href="${esc(x[2])}" target="_blank" rel="noopener">${esc(x[1])}</a>`:''}</li>`).join('')}</ul>`}
 
 /* ===== 跟你現在的 Luxgen U6 Turbo（2014）比 ===== */
-let u6=load('u6',{eff:9.5});
+let u6={eff:9.5,km:15,val:15,mode:'new',...load('u6',{})};
 const U6={n:'Luxgen U6 Turbo 2.0T 2014',cc:1998,hp:170,kg:1505,eff:13.5,seat:5,drive:'前驅',ft:'汽油'};
+// 留著 U6 開 N 年：用現值當買價，折舊照 Luxgen 曲線；老車保養逐年加、10 年以上每年預留 1.5 萬大修風險（own() 內建）
+function u6Own(){const ue=+u6.eff||9.5,R={ev:false,f:depF(.5),maint:1.3e4,taxY:taxOf(U6.cc),epk:pk.gas/ue,body:'休旅'};return own(R,{age:buyY()-2014,km0:(+u6.km||15)*1e4,price:(+u6.val||15)*1e4,yrs:Math.max(1,pk.yrs||5),kmY:pk.km,down:(+u6.val||15)*1e4,used:1})}
+function u6Cost(r,kr){const K=u6Own(),used=u6.mode==='used',u=used?ucGet(r):null,N0=used?ucOwn(r,u):r.o,P=used?u.price*1e4:r.price,yrs=K.yrs,en=r.ev?N0.energy:N0.energy/kr,N={...N0,energy:en,total:N0.total-N0.energy+en};N.perkm=N.total/N.km;
+  const row=(t,a,b,note)=>`<tr><td class="s">${t}${note?`<br><span style="font-size:11px">${note}</span>`:''}</td><td style="text-align:right">${nf(a)}</td><td style="text-align:right"><b>${nf(b)}</b></td><td style="text-align:right">${Math.abs(b-a)<1?'<span class="s">一樣</span>':`<b style="color:var(${b<=a?'--grn':'--red'})">${b-a>0?'+':'−'}${nf(Math.abs(b-a))}</b>`}</td></tr>`;
+  const d=N.total-K.total,cash=P-(+u6.val||15)*1e4;
+  return`<h3 style="margin:14px 0 4px">開 ${yrs} 年總持有成本（含折舊）</h3>
+  <div class="chips"><button class="b ${!used?'on':''}" data-u6m="new">換新車</button><button class="b ${used?'on':''}" data-u6m="used">換中古車</button></div>
+  <div class="s" style="margin:6px 0">${used?`中古條件用下面「買二手的這台？」填的：${u.age} 年、${nf(u.km,1)} 萬 km、開價 ${nf(u.price,1)} 萬（改那邊這裡會跟著變）。`:`新車用最低等級 ${nf(r.min,1)} 萬、頭期 ${nf(pk.down)} 萬、利率 3%。`}<br>你的 U6：里程 <input data-u6k="km" inputmode="decimal" value="${u6.km}" style="width:56px;padding:2px 6px"> 萬 km、現在賣約 <input data-u6k="val" inputmode="decimal" value="${u6.val}" style="width:56px;padding:2px 6px"> 萬（查 8891 同年份 2.0T 開價）</div>
+  <table style="width:100%;border-collapse:collapse;font-size:13.5px"><tr class="s"><td></td><td style="text-align:right">留著 U6</td><td style="text-align:right">換這台${used?'（中古）':''}</td><td style="text-align:right">差</td></tr>
+  ${row('折舊',K.loss,N.loss,`U6 ${nf((+u6.val||15),1)}→${nf(K.resale/1e4,1)} 萬｜這台 ${nf(P/1e4,1)}→${nf(N.resale/1e4,1)} 萬`)}
+  ${row('油／電費',K.energy,N.energy,r.ev?'':`用實際油耗：U6 ${+u6.eff||9.5}、這台約 ${(r.eff*kr).toFixed(1)} km/L`)}${row('牌照＋燃料稅',K.tax,N.tax)}
+  ${row('保養＋老車維修',K.maint+K.risk,N.maint+N.risk,`U6 第 ${K.ageEnd-yrs+1}～${K.ageEnd} 年，每年預留大修 1.5 萬`)}
+  ${row('保險',K.ins,N.ins)}${row('輪胎耗材',K.wear,N.wear)}${row('貸款利息＋過戶規費',K.intr+K.fees,N.intr+N.fees)}
+  <tr><td><b>${yrs} 年合計</b></td><td style="text-align:right"><b>${nf(K.total)}</b></td><td style="text-align:right"><b>${nf(N.total)}</b></td><td style="text-align:right"><b style="color:var(${d<=0?'--grn':'--red'})">${d>0?'+':'−'}${nf(Math.abs(d))}</b></td></tr>
+  <tr><td class="s">每公里</td><td style="text-align:right">${nf(K.perkm,1)}</td><td style="text-align:right">${nf(N.perkm,1)}</td><td></td></tr>
+  <tr><td class="s">平均每月</td><td style="text-align:right">${nf(K.total/yrs/12)}</td><td style="text-align:right">${nf(N.total/yrs/12)}</td><td style="text-align:right">${d>0?'+':'−'}${nf(Math.abs(d)/yrs/12)}</td></tr></table>
+  <div style="margin-top:8px">${d>0?`換這台 ${yrs} 年實際多花約 <b style="color:var(--red)">${nf(d)}</b>（每月 ${nf(d/yrs/12)}），省下的油錢${N.energy<K.energy?'補不回':'也沒有'}${used?'車價':'新車'}折舊。`:`換這台 ${yrs} 年反而省約 <b style="color:var(--grn)">${nf(-d)}</b>（每月 ${nf(-d/yrs/12)}）：油錢和 U6 越來越貴的維修，超過${used?'':'新車'}折舊。`}</div>
+  <div class="s" style="margin-top:4px">現金：U6 賣 ${nf(+u6.val||15,1)} 萬當頭款，還要再拿出 ${nf(cash/1e4,1)} 萬（或貸款）。${N.pay?`貸款月付約 ${nf(N.pay)}。`:''}開幾年、一年幾公里、頭期在「挑車 → 你的狀況」改。</div>`}
 function u6Box(r){if(!r)return'';const U={...U6,pw:U6.hp/U6.kg*1000},gas=pk.gas,km=pk.km,ue=+u6.eff||9.5;
   const uf=km/ue*gas,ut=taxOf(U.cc),hy=!r.ev&&r.ft!=='汽油'&&r.ft!=='柴油',kr=hy?Math.max(.85,ue/U.eff):ue/U.eff,re=r.ev?0:r.eff*kr,cf=r.ev?km*r.eff/100*(pk.el||(pk.chg?3:9)):km/re*gas,ct=r.ev?0:r.taxY;
   const dd=(a,b,better,u='',f=0)=>{const d=b-a;if(!d)return'<span class="s">一樣</span>';const g=better==='hi'?d>0:d<0;return`<b style="color:var(${g?'--grn':'--red'})">${d>0?'+':'−'}${nf(Math.abs(d),f)}${u}</b>`};
@@ -799,7 +817,10 @@ function u6Box(r){if(!r)return'';const U={...U6,pw:U6.hp/U6.kg*1000},gas=pk.gas,
   ${tr('一年合計',nf(uf+ut),nf(cf+ct),dd(uf+ut,cf+ct,'lo'))}</table>
   <div style="margin-top:8px">${sv>0?`換這台每年約省 <b style="color:var(--grn)">${nf(sv)}</b> 元（每月 ${nf(sv/12)}）。`:sv<0?`換這台每年反而多花約 <b style="color:var(--red)">${nf(-sv)}</b> 元。`:''}<span class="s">只算油錢和稅，保險、保養、車價另計。</span></div>
   ${L.map(x=>`<div style="margin:6px 0">${x}</div>`).join('')}
-  <div class="s">U6 2.0T（2014 原型）：1,998cc 渦輪 170ps／26.1kgm、6 速手自排、1,505 kg、能源局 13.5 km/L（8891 車主平均 12.1）；實際油耗用你填的。稅照 2.0L 級距算。</div></div>`}
+  ${u6Cost(r,kr)}
+  <div class="s" style="margin-top:8px">U6 2.0T（2014 原型）：1,998cc 渦輪 170ps／26.1kgm、6 速手自排、1,505 kg、能源局 13.5 km/L（8891 車主平均 12.1）；實際油耗用你填的。稅照 2.0L 級距算。</div></div>`}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-u6m]');if(!b)return;u6.mode=b.dataset.u6m;save('u6',u6);draw()});
+document.addEventListener('change',e=>{const k=e.target.dataset?.u6k;if(k){const v=+e.target.value;if(v>=0){u6[k]=v;save('u6',u6);draw()}return}if(e.target.dataset?.uc!=null&&u6.mode==='used'&&tab==='car'){setTimeout(draw,0);return}});
 document.addEventListener('change',e=>{if(e.target.dataset?.u6eff==null)return;const v=+e.target.value;if(v>3&&v<40){u6.eff=v;save('u6',u6);draw()}});
 function carDet(q){
   pkRows();const r=rowOf(q),c=CARS.find(x=>x.q===bq(q)),VS=r?.c.base?pkLast.filter(x=>x.c.base===r.c.base).sort((a,b)=>a.min-b.min):[],n=r?.c.n||c?.n||q,rv=r?pkRivals(r):[],N=cnOf(q);
