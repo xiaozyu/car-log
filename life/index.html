@@ -808,6 +808,21 @@ function u6Set(r,re0){const q=r.c.q,I=(lab,attr,val,ph,unit,w=70)=>`<label style
   <div class="s" style="margin:10px 0 2px">這台（只套用在 ${esc(r.c.n)}，空白＝自動）</div>
   ${I('成交價','data-u6c="np" data-q="'+esc(q)+'"',u6c(q,'np'),nf(r.min,1),'萬')}${r.ev?'':I('實際油耗','data-u6c="eff" data-q="'+esc(q)+'"',u6c(q,'eff'),re0.toFixed(1),'km/L')}${I('每年保險','data-u6c="ins" data-q="'+esc(q)+'"',u6c(q,'ins'),'自動','元')}
   <div class="r" style="margin-top:8px"><button class="b" data-u6reset="${esc(q)}">這台恢復自動</button></div></details>`}
+
+// 未來每年大概值多少：同 own() 的折舊曲線＋里程修正；也算開幾年賣掉每公里最便宜
+const u6Mad=(age,km0,yrsT,kmY)=>{const ex0=Math.max(0,km0-15000*age)/1e4,ex1=Math.max(0,km0+kmY*yrsT-15000*(age+yrsT))/1e4;return Math.max(.7,Math.min(1.03,1-.01*(ex1-ex0)))};
+function u6Fut(r,re){const used=u6.mode==='used',u=used?ucGet(r):null,np=u6c(r.c.q,'np'),P=used?u.price*1e4:(np??r.min)*1e4,a0=used?u.age:0,k0=used?u.km*1e4:0,kmY=pk.km,
+  fU=depF(u6v('ret',.5)),aU=buyY()-2014,kU=u6v('km',15)*1e4,VU=u6v('val',15)*1e4,cur=Math.max(1,pk.yrs||5),M=12;
+  const vC=t=>P*valAt(r.f,a0+t,r.ev)/valAt(r.f,a0,r.ev)*u6Mad(a0,k0,t,kmY),vU=t=>VU*valAt(fU,aU+t,false)/valAt(fU,aU,false)*u6Mad(aU,kU,t,kmY);
+  const T=[0];for(let t=1;t<=M;t++){const o=used?own(r,{age:a0,km0:k0,price:P,yrs:t,kmY,down:Math.min(pk.down*1e4,P),rate:u.rate/100,used:1}):own(r,{price:P,yrs:t,kmY,down:Math.min(pk.down*1e4,P),rate:u6v('rate',3)/100});
+    if(!r.ev)o.energy=kmY*t/re*pk.gas;const ins=u6c(r.c.q,'ins');if(ins!=null)o.ins=ins*t;T.push(o.loss+o.energy+o.tax+o.maint+o.risk+o.ins+o.wear+o.intr+o.fees)}
+  const yr=t=>T[t]-T[t-1],mins=Array.from({length:M},(_,i)=>yr(i+1)),lo=mins.indexOf(Math.min(...mins))+1,src=r.est?`${r.c.n.split(' ')[0]} 品牌平均保值率推估`:'8891 這款實際中古行情推算';
+  return`<h3 style="margin:14px 0 4px">往後每年大概值多少</h3><div class="s" style="margin-bottom:6px">這台依 ${src}（3 年約剩 ${Math.round(r.ret*100)}%），一年 ${nf(kmY/1e4,1)} 萬 km 有里程修正。點一列＝設定開幾年賣，上面總成本跟著變。</div>
+  <table style="width:100%;border-collapse:collapse;font-size:13px"><tr class="s"><td></td><td style="text-align:right">這台值</td><td style="text-align:right">U6 值</td><td style="text-align:right">那一年<br>花多少</td><td style="text-align:right">開到這年<br>每公里</td></tr>
+  ${Array.from({length:M+1},(_,t)=>{const c=vC(t),on=t===cur;return`<tr data-u6y="${t}" style="cursor:pointer;${on?'background:var(--soft);font-weight:700':''}"><td>${t?`第 ${t} 年`:'現在'}</td><td style="text-align:right">${nf(c/1e4,1)} 萬 <span class="s">${Math.round(c/P*100)}%</span></td><td style="text-align:right">${nf(vU(t)/1e4,1)} 萬</td><td style="text-align:right">${t?nf(yr(t)/1e4,1)+' 萬':'—'}</td><td style="text-align:right">${t?nf(T[t]/(kmY*t),1):'—'}</td></tr>`}).join('')}</table>
+  <div style="margin-top:6px">「那一年花多少」＝當年折舊＋油錢＋稅＋保養＋保險…：頭兩年折舊最兇（第 1 年 ${nf(yr(1)/1e4,1)} 萬），第 ${lo} 年最便宜（${nf(yr(lo)/1e4,1)} 萬）${lo<M?'，之後老車維修讓它慢慢變貴':''}。開越久平均每公里越低，${cur} 年賣是 ${nf(T[cur]/(kmY*cur),1)} 元/km。</div>
+  <div class="s" style="margin-top:4px">U6 照 Luxgen 曲線估（現在 ${nf(u6v('val',15),1)} 萬起，每年再掉約 5–7%）。都是估計，實際看車況、市場、有沒有改款；8891 開價通常比成交價高 5–10%。</div>`}
+document.addEventListener('click',e=>{const tr=e.target.closest('[data-u6y]');if(!tr)return;const t=+tr.dataset.u6y;if(t<1)return;pk.yrs=t;save('carpick',pk);draw()});
 function u6Box(r){if(!r)return'';const U={...U6,pw:U6.hp/U6.kg*1000},gas=pk.gas,km=pk.km,ue=u6v('eff',9.5);
   const uf=km/ue*gas,ut=taxOf(U.cc),hy=!r.ev&&r.ft!=='汽油'&&r.ft!=='柴油',kr=hy?Math.max(.85,ue/U.eff):ue/U.eff,re0=r.ev?0:r.eff*kr,re=r.ev?0:(u6c(r.c.q,'eff')??re0),cf=r.ev?km*r.eff/100*(pk.el||(pk.chg?3:9)):km/re*gas,ct=r.ev?0:r.taxY;
   const dd=(a,b,better,u='',f=0)=>{const d=b-a;if(!d)return'<span class="s">一樣</span>';const g=better==='hi'?d>0:d<0;return`<b style="color:var(${g?'--grn':'--red'})">${d>0?'+':'−'}${nf(Math.abs(d),f)}${u}</b>`};
@@ -832,7 +847,7 @@ function u6Box(r){if(!r)return'';const U={...U6,pw:U6.hp/U6.kg*1000},gas=pk.gas,
   ${tr('一年合計',nf(uf+ut),nf(cf+ct),dd(uf+ut,cf+ct,'lo'))}</table>
   <div style="margin-top:8px">${sv>0?`換這台每年約省 <b style="color:var(--grn)">${nf(sv)}</b> 元（每月 ${nf(sv/12)}）。`:sv<0?`換這台每年反而多花約 <b style="color:var(--red)">${nf(-sv)}</b> 元。`:''}<span class="s">只算油錢和稅，保險、保養、車價另計。</span></div>
   ${L.map(x=>`<div style="margin:6px 0">${x}</div>`).join('')}
-  ${u6Cost(r,re)}
+  ${u6Cost(r,re)}${u6Fut(r,re)}
   <div class="s" style="margin-top:8px">U6 2.0T（2014 原型）：1,998cc 渦輪 170ps／26.1kgm、6 速手自排、1,505 kg、能源局 13.5 km/L（8891 車主平均 12.1）；實際油耗用你填的。稅照 2.0L 級距算。</div></div>`}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-u6m]');if(b){u6.mode=b.dataset.u6m;save('u6',u6);return draw()}const z=e.target.closest('[data-u6reset]');if(z){if(u6.car)delete u6.car[z.dataset.u6reset];save('u6',u6);return draw()}});
 document.addEventListener('toggle',e=>{if(e.target.matches?.('[data-u6open]')){u6.open=e.target.open;save('u6',u6)}},true);
