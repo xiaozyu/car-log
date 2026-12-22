@@ -1,0 +1,30 @@
+name: 三黨新聞
+# 一天四次（台灣時間約 7:50、12:50、18:50、22:50）
+on:
+  schedule:
+    - cron: '52 23 * * *'
+    - cron: '53 4 * * *'
+    - cron: '54 10 * * *'
+    - cron: '56 14 * * *'
+  push:
+    branches: [main]
+    paths: ['tools/polnews.py', '.github/workflows/polnews.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: { group: polnews, cancel-in-progress: false }
+jobs:
+  news:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 tools/polnews.py
+      - name: 有變才存
+        run: |
+          [ -z "$(git status --porcelain life/hist)" ] && exit 0
+          git config user.name 'hist-bot'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add life/hist/pol.json
+          git commit -q -m '三黨新聞更新'
+          for i in 1 2 3; do git pull --rebase -q && git push -q && exit 0; sleep 5; done; exit 1

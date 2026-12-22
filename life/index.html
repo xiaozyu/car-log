@@ -1644,25 +1644,44 @@ document.addEventListener('change',e=>{const t=e.target,d=t.dataset||{};
 // ===== 底部選單：固定 4 個 + 「更多」 =====
 
 /* ===== 歷史：中國歷代興衰 → 台灣 → 中華民國在台每一任 ===== */
-let HS=null,hv=load('hv','roc'),hq='';
+let HS=null,hv=load('hv','start'),hq='';
 async function getHist(){if(HS)return;try{HS=await(await fetch('hist/hist.json',{cache:'no-cache'})).json()}catch{HS={err:1}}if(tab==='hist')draw()}
+let POL=null;async function getPol(){try{POL=await(await fetch('hist/pol.json',{cache:'no-cache'})).json()}catch{POL={err:1}}if(tab==='hist')draw()}
+const agoT=ts=>{const m=(Date.now()/1e3-ts)/60;return m<60?Math.max(1,Math.round(m))+' 分前':m<1440?Math.round(m/60)+' 小時前':Math.round(m/1440)+' 天前'};
 VIEW.hist=function(){if(!HS){getHist();$('v').innerHTML='<div class="box s">載入中…</div>';return}if(HS.err){$('v').innerHTML='<div class="box">載入失敗，連上網路後再開一次。</div>';HS=null;return}
-  const seg=`<div class="seg" style="margin-bottom:10px">${[['cyc','興衰規律'],['cn','中國歷代'],['tw','台灣'],['roc','民國在台']].map(([k,t])=>`<button class="${hv===k?'on':''}" data-hv="${k}">${t}</button>`).join('')}</div>`;
+  const seg=`<div class="chips" style="margin-bottom:10px">${[['start','開始'],['cn','中國歷代'],['tw','台灣'],['roc','民國在台'],['party','三黨現況'],['news','新聞對照']].map(([k,t])=>`<button class="b ${hv===k?'on':''}" data-hv="${k}">${t}</button>`).join('')}</div>`;
   const li=a=>`<ul style="margin:4px 0 0;padding-left:20px">${a.map(x=>`<li style="margin:3px 0">${esc(x)}</li>`).join('')}</ul>`,tag=(t,c)=>`<b style="color:var(${c})">${t}</b>`;
+  const story=x=>x.story?`<p style="margin:8px 0 4px;line-height:1.75;font-size:15.5px">${esc(x.story)}</p>`:'';
   let h='';
-  if(hv==='cyc')h=`<div class="box"><h3>兩千年反覆出現的五件事</h3><div class="s" style="margin:2px 0 8px">讀各朝代時對照這五條，大部分興衰都能歸類。</div>${HS.cyc.map(([t,v])=>`<div style="margin:10px 0"><b>${esc(t)}</b><div>${esc(v)}</div></div>`).join('')}</div>
-    <div class="box s">時間軸：夏商周 → 秦 → 漢 → 魏晉南北朝 → 隋 → 唐 → 五代十國 → 宋 → 元 → 明 → 清 → 中華民國（1912）→ 1949 政府遷台；台灣另有原住民、荷西、明鄭、清治、日治各段。</div>`;
-  if(hv==='cn')h=HS.cn.map(x=>`<details class="box"><summary><b>${esc(x.n)}</b> <span class="s">${esc(x.y)}</span><div class="s" style="margin-top:2px">${esc(x.les)}</div></summary>
-    <div style="margin-top:8px">${tag('興','--grn')}　${esc(x.rise)}</div><div style="margin-top:6px">${tag('盛','--acc')}　${esc(x.peak)}</div><div style="margin-top:6px">${tag('衰','--red')}　${esc(x.fall)}</div></details>`).join('');
-  if(hv==='tw')h=`<h2 style="margin-top:4px">台灣</h2>${HS.tw0.map(x=>`<details class="box"><summary><b>${esc(x.n)}</b> <span class="s">${esc(x.y)}</span></summary>${li(x.pts)}</details>`).join('')}
-    <h2>中華民國在大陸</h2>${HS.roc0.map(x=>`<details class="box"><summary><b>${esc(x.n)}</b> <span class="s">${esc(x.y)}</span></summary>${li(x.pts)}</details>`).join('')}
-    <div class="box s">1949 後接「民國在台」分頁，照每一任總統分段。</div>`;
+  if(hv==='start'||hv==='cyc')h=`${HS.intro.map(([t,v])=>`<div class="box"><h3>${esc(t)}</h3><p style="margin:6px 0 0;line-height:1.75;font-size:15.5px">${esc(v)}</p></div>`).join('')}
+    <div class="box"><h3>兩千年反覆出現的五件事</h3><div class="s" style="margin:2px 0 8px">讀每個時代時拿這五條對照，大部分興衰都能歸類。</div>${HS.cyc.map(([t,v])=>`<div style="margin:10px 0"><b>${esc(t)}</b><div>${esc(v)}</div></div>`).join('')}</div>
+    <div class="box s">建議順序：中國歷代 → 台灣 → 民國在台 → 三黨現況。每一段先用「你」的角度讀故事，再點「重點」看興衰分析。</div>`;
+  if(hv==='cn')h=HS.cn.map(x=>`<div class="box"><b style="font-size:17px">${esc(x.n)}</b> <span class="s">${esc(x.y)}</span>${story(x)}
+    <details><summary class="s">重點：${esc(x.les)}</summary><div style="margin-top:8px">${tag('興','--grn')}　${esc(x.rise)}</div><div style="margin-top:6px">${tag('盛','--acc')}　${esc(x.peak)}</div><div style="margin-top:6px">${tag('衰','--red')}　${esc(x.fall)}</div></details></div>`).join('');
+  if(hv==='tw')h=`<h2 style="margin-top:4px">台灣</h2>${HS.tw0.map(x=>`<div class="box"><b style="font-size:17px">${esc(x.n)}</b> <span class="s">${esc(x.y)}</span>${story(x)}<details><summary class="s">重點</summary>${li(x.pts)}</details></div>`).join('')}
+    <h2>中華民國在大陸</h2>${HS.roc0.map(x=>`<div class="box"><b style="font-size:17px">${esc(x.n)}</b> <span class="s">${esc(x.y)}</span>${story(x)}<details><summary class="s">重點</summary>${li(x.pts)}</details></div>`).join('')}
+    <div class="box s">1949 後接「民國在台」，照每一任總統分段。</div>`;
   if(hv==='roc'){const q=hq.trim(),L=HS.roc.filter(x=>!q||JSON.stringify(x).includes(q));
-    h=`<div class="box"><input data-hq value="${esc(hq)}" placeholder="搜尋：例 健保、ECFA、戒嚴、關稅" style="width:100%"><div class="s" style="margin-top:6px">每一任：當時背景、重大事件，以及「問題 → 怎麼處理 → 結果與爭議」。1996 前總統由國民大會選出、一任 6 年；1996 起直選、一任 4 年。</div></div>
-    ${L.map((x,i)=>`<details class="box" ${q||i===L.length-1?'open':''}><summary><b>${esc(x.y)}</b>　${esc(x.p)}<div style="margin-top:2px"><b style="color:var(--acc)">${esc(x.t)}</b>${x.ctx?` <span class="s">${esc(x.ctx)}</span>`:''}</div></summary>
-      <div class="s" style="margin-top:8px">重大事件</div>${li(x.ev)}
-      <div class="s" style="margin-top:10px">問題 → 怎麼處理 → 結果</div>${x.iss.map(([a,b,c])=>`<div style="margin:8px 0;padding:8px;border-radius:8px;background:var(--soft)"><div>${tag('問題','--red')}　${esc(a)}</div><div style="margin-top:3px">${tag('處理','--acc')}　${esc(b)}</div><div style="margin-top:3px">${tag('結果','--grn')}　${esc(c)}</div></div>`).join('')}</details>`).join('')||'<div class="box s">找不到</div>'}`}
-  $('v').innerHTML=seg+h+`<div class="s" style="margin:10px 2px">資料整理到 ${esc(HS.upd)}。政治事件盡量寫事實與各方說法，評價留給你判斷。</div>`};
+    h=`<div class="box"><input data-hq value="${esc(hq)}" placeholder="搜尋：例 健保、ECFA、戒嚴、關稅" style="width:100%"><div class="s" style="margin-top:6px">1996 前總統由國民大會選出、一任 6 年；1996 起直選、一任 4 年。</div></div>
+    ${L.map(x=>`<div class="box"><b style="font-size:17px">${esc(x.y)}</b>　${esc(x.p)}<div><b style="color:var(--acc)">${esc(x.t)}</b>${x.ctx?` <span class="s">${esc(x.ctx)}</span>`:''}</div>${story(x)}
+      <details ${q?'open':''}><summary class="s">重大事件、問題 → 處理 → 結果</summary>${li(x.ev)}
+      ${x.iss.map(([a,b,c])=>`<div style="margin:8px 0;padding:8px;border-radius:8px;background:var(--soft)"><div>${tag('問題','--red')}　${esc(a)}</div><div style="margin-top:3px">${tag('處理','--acc')}　${esc(b)}</div><div style="margin-top:3px">${tag('結果','--grn')}　${esc(c)}</div></div>`).join('')}</details></div>`).join('')||'<div class="box s">找不到</div>'}`}
+  if(hv==='party'){const P=HS.party;h=`<div class="box s">${esc(P.note)}（整理到 ${esc(P.upd)}；每天的新動態看「新聞對照」）</div>
+    ${P.p.map(p=>`<div class="box" style="border-left:5px solid ${p.c}"><h3 style="color:${p.c}">${esc(p.n)}</h3><div class="s">${esc(p.lead)}<br>${esc(p.seat)}</div>
+      <div style="margin-top:10px">${tag('首要目標','--acc')}${li(p.goal)}</div><div style="margin-top:8px">${tag('進度','--grn')}${li(p.prog)}</div>
+      <div style="margin-top:8px">${tag('手段','--amb')}${li(p.how)}</div><div style="margin-top:8px">${tag('弱點與外界批評','--red')}${li(p.risk)}</div>
+      <div style="margin-top:8px;padding:8px;border-radius:8px;background:var(--soft)"><b>怎麼自保、怎麼反擊</b><div style="margin-top:3px">${esc(p.def)}</div></div>
+      <button class="b" style="margin-top:8px" data-hv="news" data-np="${p.k}">看${esc(p.n)}最新新聞對照</button></div>`).join('')}
+    <div class="box"><h3>怎麼抓到比較真的資料</h3>${P.tips.map(([t,v])=>`<div style="margin:10px 0"><b>${esc(t)}</b><div>${esc(v)}</div></div>`).join('')}
+    ${P.src.map(([t,L])=>`<div class="s" style="margin-top:10px">${esc(t)}</div><div class="chips">${L.map(([n,u])=>`<a class="b" target="_blank" rel="noopener" href="${esc(u)}">${esc(n)}</a>`).join('')}</div>`).join('')}</div>`}
+  if(hv==='news'){if(!POL){getPol();h='<div class="box s">載入新聞中…</div>'}else if(POL.err){POL=null;h='<div class="box">新聞載入失敗（第一次要等自動抓取跑完，約幾分鐘）。</div>'}else{
+    const k=hnp||'dpp',N={dpp:'民進黨',kmt:'國民黨',tpp:'民眾黨',ly:'立法院'},C=POL.p[k]||[];
+    h=`<div class="chips">${Object.entries(N).map(([a,b])=>`<button class="b ${k===a?'on':''}" data-np="${a}">${b}</button>`).join('')}</div>
+    <div class="box s">同一件事、不同媒體怎麼下標放在一起。報的家數越多越前面；只有一家報的放後面。更新：${esc(POL.upd)}（一天 4 次）</div>
+    ${C.map(c=>`<div class="box">${c.length>1?`<div class="s" style="margin-bottom:4px">${c.length} 家報導</div>`:''}${c.map(a=>`<a href="${esc(a.u)}" target="_blank" rel="noopener" style="display:block;padding:6px 0;border-bottom:1px solid var(--line2);color:inherit;text-decoration:none"><span>${esc(a.t)}</span><br><span class="s"><b>${esc(a.s||'')}</b>・${a.ts?agoT(a.ts):''}</span></a>`).join('')}</div>`).join('')||'<div class="box s">目前沒有新聞</div>'}`}}
+  $('v').innerHTML=seg+h+`<div class="s" style="margin:10px 2px">歷史整理到 ${esc(HS.upd)}。政治內容寫事實與各方說法，評價留給你。</div>`};
+let hnp='dpp';
+document.addEventListener('click',e=>{const b=e.target.closest('[data-np]');if(b){hnp=b.dataset.np;if(!b.dataset.hv)draw()}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-hv]');if(!b)return;hv=b.dataset.hv;save('hv',hv);draw();document.querySelector('main').scrollTop=0});
 {let th=0;document.addEventListener('input',e=>{if(!e.target.matches?.('[data-hq]'))return;hq=e.target.value;clearTimeout(th);th=setTimeout(()=>{const p=e.target.selectionStart;draw();const i=document.querySelector('[data-hq]');if(i){i.focus();i.setSelectionRange(p,p)}},350)})}
 const TABS=[['home','首頁','🏠'],['rpt','檢舉','📷'],['air','空汙','🌫'],['train','火車','🚆'],['todo','待辦','✅'],['card','刷卡','💳'],['stock','股票','📈'],['loan','信貸','🏦'],['mt','保養','🔧'],['car','看車','🚗'],['phone','手機','📱'],['tooth','牙醫','🦷'],['hist','歷史','📜']];
