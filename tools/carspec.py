@@ -69,11 +69,9 @@ for r in cat['cars'][:3 if probe else 9999]:
     if not it: continue
     fp = it[0]['filterParams']
     if probe:
-        for u in [f"https://www.euroncap.com/api/assessments?vehicleTypeCode=CAR&makeCode={fp['makeCode']}&modelCode={fp['modelCode']}",
-                  f"https://www.euroncap.com/api/assessments?makeCode={fp['makeCode']}&modelCode={fp['modelCode']}",
-                  f"https://www.euroncap.com/api/ratings?vehicleTypeCode=CAR&makeCode={fp['makeCode']}&modelCode={fp['modelCode']}",
-                  f"https://www.euroncap.com/en/assessments?makeCode={fp['makeCode']}&modelCode={fp['modelCode']}"]:
-            x = get(u, eh, 1); print('PROBE', u, len(x), x[:2500].replace('\n', ' '))
+        x = get(f"https://www.euroncap.com/en/assessments?makeCode={fp['makeCode']}&modelCode={fp['modelCode']}", H, 1)
+        for k in ['tars', 'ating', 'ratingYear', 'testYear', 'Year']:
+            for m in list(re.finditer(k, x))[:3]: print('PROBE', k, x[max(0, m.start()-250):m.start()+250].replace('\n', ' '))
         continue
     a = ej(f"https://www.euroncap.com/api/assessments?vehicleTypeCode=CAR&makeCode={fp['makeCode']}&modelCode={fp['modelCode']}"); time.sleep(.3)
     if a: out['euro'][q] = {'m': it[0].get('value'), 'raw': json.dumps(a)[:3000]}
