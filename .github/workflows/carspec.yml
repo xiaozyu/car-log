@@ -5,8 +5,10 @@ on:
     - cron: '23 19 * * 6'
   push:
     branches: [main]
-    paths: ['tools/carspec.py', '.github/workflows/carspec.yml']
+    paths: ['.github/workflows/carspec.yml']
   workflow_dispatch:
+    inputs:
+      mode: { description: 'all / euro / probe', default: 'all' }
 permissions:
   contents: write
 concurrency: { group: carspec, cancel-in-progress: false }
@@ -16,7 +18,7 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
-      - run: python3 tools/carspec.py
+      - run: python3 tools/carspec.py ${{ inputs.mode || 'all' }}
       - name: 有變才存
         run: |
           [ -z "$(git status --porcelain life/car)" ] && exit 0

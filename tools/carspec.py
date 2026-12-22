@@ -27,8 +27,9 @@ cat = json.load(open('life/car/catalog.json'))
 out = {'upd': datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8))).strftime('%Y-%m-%d'), 'car': {}, 'tncap': [], 'euro': {}}
 try: old = json.load(open('life/car/spec.json'))
 except Exception: old = {}
-lim = int(sys.argv[1]) if len(sys.argv) > 1 else 9999
-for r in cat['cars'][:lim]:
+MODE = sys.argv[1] if len(sys.argv) > 1 else 'all'
+if MODE != 'all': out = {**old, 'euro': {}}
+for r in (cat['cars'] if MODE == 'all' else []):
     b, n, u = r[0], r[1], r[8]
     key = f'{b} {n}'
     s1 = get(u.replace('/overall', '/spec')); time.sleep(.6)
@@ -41,7 +42,8 @@ for r in cat['cars'][:lim]:
     if len(out['car']) == 1: print('EQKEYS', list(eq.keys()))
 print('cars', len(out['car']))
 # TNCAP
-t = get('https://www.tncap.org.tw/SafetyRatings/Result')
+t = get('https://www.tncap.org.tw/SafetyRatings/Result') if MODE == 'all' else ''
+if False: t = get('https://www.tncap.org.tw/SafetyRatings/Result')
 ids = list(dict.fromkeys(re.findall(r'/SafetyRatings/Detail/([0-9a-f-]{36})', t)))
 for i in ids:
     d = get('https://www.tncap.org.tw/SafetyRatings/Detail/' + i); time.sleep(.5)
@@ -53,20 +55,27 @@ for i in ids:
         tt = clean(d); pc = re.findall(r'(成人保護|兒童保護|弱勢道路使用者保護|安全輔助)\s+(\d+%)', tt)[:4]; pc = [p[1] for p in pc]
     out['tncap'].append({'n': clean(nm.group(1)) if nm else '', 'y': clean(yr.group(1)) if yr else '', 'st': int(st.group(1)) if st else None, 'pc': pc, 'id': i})
 print('tncap', out['tncap'][:3])
-# Euro NCAP（試幾種參數）
+# Euro NCAP：先搜車款拿 makeCode/modelCode，再查評等
 eh = {**H, 'Accept': 'application/json', 'Accept-Language': 'en'}
-param = None
-for p in ['q', 'query', 'searchTerm', 'term', 'keyword', 'search']:
-    x = get(f'https://www.euroncap.com/api/search?vehicleTypeCode=CAR&{p}=Toyota%20RAV4', eh, 1)
-    if x: print('EURO param', p, x[:1500]); param = p; break
-if param:
-    seen = set()
-    for r in cat['cars']:
-        q = f'{r[0]} {r[1]}'
-        if r[0] in seen and False: continue
-        x = get(f'https://www.euroncap.com/api/search?vehicleTypeCode=CAR&{param}=' + urllib.parse.quote(q), eh, 1); time.sleep(.4)
-        if not x: continue
-        try: j = json.loads(x)
-        except Exception: continue
-        out['euro'][q] = j if len(x) < 6000 else {'raw': x[:6000]}
+def ej(u):
+    x = get(u, eh, 1)
+    try: return json.loads(x) if x else None
+    except Exception: return None
+probe = MODE == 'probe'
+for r in cat['cars'][:3 if probe else 9999]:
+    q = f'{r[0]} {r[1]}'
+    j = ej('https://www.euroncap.com/api/search?vehicleTypeCode=CAR&q=' + urllib.parse.quote(q)); time.sleep(.3)
+    it = [i for i in (j or {}).get('items', []) if i.get('type') == 'model']
+    if not it: continue
+    fp = it[0]['filterParams']
+    if probe:
+        for u in [f"https://www.euroncap.com/api/assessments?vehicleTypeCode=CAR&makeCode={fp['makeCode']}&modelCode={fp['modelCode']}",
+                  f"https://www.euroncap.com/api/assessments?makeCode={fp['makeCode']}&modelCode={fp['modelCode']}",
+                  f"https://www.euroncap.com/api/ratings?vehicleTypeCode=CAR&makeCode={fp['makeCode']}&modelCode={fp['modelCode']}",
+                  f"https://www.euroncap.com/en/assessments?makeCode={fp['makeCode']}&modelCode={fp['modelCode']}"]:
+            x = get(u, eh, 1); print('PROBE', u, len(x), x[:2500].replace('\n', ' '))
+        continue
+    a = ej(f"https://www.euroncap.com/api/assessments?vehicleTypeCode=CAR&makeCode={fp['makeCode']}&modelCode={fp['modelCode']}"); time.sleep(.3)
+    if a: out['euro'][q] = {'m': it[0].get('value'), 'raw': json.dumps(a)[:3000]}
+if probe: sys.exit()
 json.dump(out, open('life/car/spec.json', 'w'), ensure_ascii=False, separators=(',', ':'))
