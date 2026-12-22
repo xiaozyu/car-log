@@ -55,25 +55,18 @@ for i in ids:
         tt = clean(d); pc = re.findall(r'(成人保護|兒童保護|弱勢道路使用者保護|安全輔助)\s+(\d+%)', tt)[:4]; pc = [p[1] for p in pc]
     out['tncap'].append({'n': clean(nm.group(1)) if nm else '', 'y': clean(yr.group(1)) if yr else '', 'st': int(st.group(1)) if st else None, 'pc': pc, 'id': i})
 print('tncap', out['tncap'][:3])
-# Euro NCAP：先搜車款拿 makeCode/modelCode，再查評等
+# Euro NCAP：搜車款拿 makeCode/modelCode（評等頁是前端載入，App 直接連到該車評等頁）
 eh = {**H, 'Accept': 'application/json', 'Accept-Language': 'en'}
 def ej(u):
     x = get(u, eh, 1)
     try: return json.loads(x) if x else None
     except Exception: return None
-probe = MODE == 'probe'
-for r in cat['cars'][:3 if probe else 9999]:
+probe = False
+for r in cat['cars']:
     q = f'{r[0]} {r[1]}'
     j = ej('https://www.euroncap.com/api/search?vehicleTypeCode=CAR&q=' + urllib.parse.quote(q)); time.sleep(.3)
     it = [i for i in (j or {}).get('items', []) if i.get('type') == 'model']
     if not it: continue
     fp = it[0]['filterParams']
-    if probe:
-        x = get(f"https://www.euroncap.com/en/assessments?makeCode={fp['makeCode']}&modelCode={fp['modelCode']}", H, 1)
-        for k in ['tars', 'ating', 'ratingYear', 'testYear', 'Year']:
-            for m in list(re.finditer(k, x))[:3]: print('PROBE', k, x[max(0, m.start()-250):m.start()+250].replace('\n', ' '))
-        continue
-    a = ej(f"https://www.euroncap.com/api/assessments?vehicleTypeCode=CAR&makeCode={fp['makeCode']}&modelCode={fp['modelCode']}"); time.sleep(.3)
-    if a: out['euro'][q] = {'m': it[0].get('value'), 'raw': json.dumps(a)[:3000]}
-if probe: sys.exit()
+    out['euro'][q] = {'m': it[0].get('value'), 'mk': fp.get('makeCode'), 'md': fp.get('modelCode')}
 json.dump(out, open('life/car/spec.json', 'w'), ensure_ascii=False, separators=(',', ':'))
