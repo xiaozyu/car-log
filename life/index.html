@@ -63,6 +63,7 @@ svg.tw{width:100%;height:min(62vh,680px);display:block;background:var(--soft);bo
 .phrk .pbar.est{background:linear-gradient(90deg,#3f444e,#646b78)}.phrk .pbar i,.phrk .pbar em{font-style:normal;font-size:11.5px;color:#2a1a05;font-weight:700;white-space:nowrap}.phrk .pbar.est i,.phrk .pbar.est em{color:#e5e7eb}
 .phrk .pv{margin-left:7px;font-size:15px;white-space:nowrap;color:#fff}.phrk s{position:absolute;top:-1px;width:2px;height:26px;background:#ef4444;text-decoration:none}
 nav button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 2px 9px!important;font-size:13px;position:relative}nav .ni{font-size:20px;line-height:1.1}
+.cdt{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none}.cdt::-webkit-scrollbar{display:none}.cdt .b{flex:0 0 auto}
 </style></head><body><main><div class="in" id="v"></div></main><nav id="nav"></nav>
 <script>
 'use strict';
@@ -766,7 +767,7 @@ function driveBox(r){
   <div class="s">寫完別忘了用上面「我的印象」加減分，排名才會反映。</div></details></div>`;
 }
 /* ===== 看車分頁：挑車／查車比較／車訊，每台車一個整頁詳細頁，口袋名單 ===== */
-let cstk=[];const openCar=q=>{if(cdet&&cdet!==q)cstk.push(cdet);cdet=q;getIntro();draw();document.querySelector('main').scrollTop=0};
+let cstk=[];const openCar=q=>{if(cdet&&cdet!==q)cstk.push(cdet);cdet=q;cdtab='ov';getIntro();draw();document.querySelector('main').scrollTop=0};
 let cv=load('cv','pick'),cdet=null,cfav=load('carfav',[]),cfq='',cfcf=0;
 const isFav=q=>cfav.includes(q),favBtn=q=>`<button class="favb ${isFav(q)?'on':''}" data-fav="${esc(q)}" aria-label="${isFav(q)?'移出':'加入'}口袋名單" title="口袋名單">${isFav(q)?'★':'☆'}</button>`;
 const rowOf=q=>pkLast.find(r=>r.c.q===q)||pkLast.find(r=>r.c.base===q),rowList=(L,empty)=>L.length?L.map((r,n)=>`<div class="pkc" data-cd="${esc(r.c.q)}">${pkSum(r,n)}</div>`).join(''):`<div class="s">${empty||'沒有車款'}</div>`;
@@ -856,15 +857,85 @@ document.addEventListener('change',e=>{const t=e.target,d=t.dataset||{},v=t.valu
   if(d.u6c){const c=(u6.car||={})[d.q]||={};if(v===''||!(n>=0))delete c[d.u6c];else c[d.u6c]=n;save('u6',u6);return draw()}});
 document.addEventListener('change',e=>{const k=e.target.dataset?.u6k;if(k){const s=e.target.value.trim(),v=+s;if(s===''){delete u6[k]}else if(v>=0)u6[k]=v;else return;save('u6',u6);draw();return}if(e.target.dataset?.uc!=null&&u6.mode==='used'&&tab==='car'){setTimeout(draw,0);return}});
 document.addEventListener('change',e=>{if(e.target.dataset?.u6eff==null)return;const v=+e.target.value;if(v>3&&v<40){u6.eff=v;save('u6',u6);draw()}});
+
+/* ===== 規格・安全・10 年成本（資料：car/spec.json，GitHub 每週從 U-CAR、TNCAP、Euro NCAP 抓）===== */
+let CSPEC=null,cdtab='ov';async function getSpec(){if(CSPEC)return;try{CSPEC=await(await fetch('car/spec.json',{cache:'no-cache'})).json()}catch{CSPEC={err:1}}if(tab==='car'&&cdet)draw()}
+const nrm2=s=>String(s||'').toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]/g,'');
+function specOf(r,q){if(!CSPEC?.car)return null;const o=(r&&catAll().find(o=>o.r===r))||catOf(q)||catOf(r?.c.base||'');if(o){const S=CSPEC.car[o.b+' '+o.n];if(S)return{...S,key:o.b+' '+o.n,o}}return null}
+const sv=(S,k)=>{const a=(S?.s?.[k]||[]).map(x=>String(x).replace(/^[so]\|/,'')).filter(Boolean),u=[...new Set(a)];if(!u.length)return'';const n=u.filter(x=>/^[\d.]+\s*[^\d]*$/.test(x)).map(x=>parseFloat(x));if(n.length===u.length&&u.length>1){const un=u[0].replace(/^[\d.,\s]+/,'');return`${Math.min(...n)}–${Math.max(...n)} ${un}`.trim()}return u.join(' / ')};
+const spn=(S,k)=>{const v=parseFloat(sv(S,k));return isNaN(v)?null:v};
+const eqv=(S,ks)=>{for(const k of[].concat(ks)){const a=S?.e?.[k];if(!a)continue;const st=a.map(x=>/^s\|/.test(x)?2:/^o\|/.test(x)?1:x&&!/^無/.test(x)&&x!=='無附加功能'?2:0);const txt=a.map(x=>String(x).replace(/^[so]\|/,'')).find(Boolean)||'';if(st.every(x=>x===2))return[2,txt];if(st.some(x=>x))return[1,txt];return[0,txt]}return null};
+function ncapOf(r,q,S){if(!CSPEC)return{};const o=S?.o,b=nrm2(o?.b||(r?.c.n||q).split(' ')[0]),n=nrm2(o?.n||(r?.c.n||q).split(' ').slice(1).join(' ')).replace(/hybrid|ehev|epower|phev|ev$/g,'');
+  const tn=(CSPEC.tncap||[]).filter(x=>{const t=nrm2(x.n);return t.includes(n)&&(t.includes(b)||t.startsWith(n))}).sort((a,b)=>(b.y||0)-(a.y||0))[0];
+  const E=CSPEC.euro?.[o?(o.b+' '+o.n):''],eu=E&&nrm2(E.m).includes(n.slice(0,4))?E:null;return{tn,eu}}
+const stars=(n,c='#f5b301')=>n==null?'—':`<span style="color:${c};letter-spacing:1px;font-size:18px">${'★'.repeat(n)}</span><span style="color:var(--line3);letter-spacing:1px;font-size:18px">${'★'.repeat(5-n)}</span>`;
+const U6D={'車長':4625,'車寬':1825,'車高':1645,'軸距':2720,'迴轉半徑':5.7,'車重':1505};
+function specBox(r,q){if(!CSPEC){getSpec();return'<div class="box s">載入規格中…</div>'}const S=specOf(r,q);
+  if(!S)return`<div class="box s">${CSPEC.err?'規格資料還沒產生（GitHub 第一次抓完後就有）。':'U-CAR 目錄裡找不到這台的規格頁。'}</div>`;
+  const{tn,eu}=ncapOf(r,q,S),ab=eqv(S,'氣囊總數');
+  const eqI=(t,ks)=>{const v=eqv(S,ks);if(!v)return'';const[k]=v;return`<span class="b" style="cursor:default;${k===2?'border-color:var(--grn)':k===1?'border-color:var(--amb)':'opacity:.55'}">${k===2?'✓':k===1?'◐':'✗'} ${t}</span>`};
+  const safe=`<div class="box"><h3>安全評等</h3>
+    <div class="row"><span><b>TNCAP 台灣</b><br><span class="s">車安中心，台灣規格實測</span></span><span style="text-align:right">${tn?`${stars(tn.st)}<br><span class="s">${esc(tn.y)} 年・${tn.pc?.length?`${['成人','兒童','行人','輔助'].map((t,i)=>tn.pc[i]?t+' '+tn.pc[i]:'').filter(Boolean).join('・')}`:''}</span>`:'<span class="s">還沒測這台</span>'}</span></div>
+    <div class="row"><span><b>Euro NCAP</b><br><span class="s">歐規版本，配備可能和台灣不同</span></span><span style="text-align:right">${eu?`<a class="b" target="_blank" rel="noopener" href="https://www.euroncap.com/en/assessments?makeCode=${esc(eu.mk)}&modelCode=${esc(eu.md)}">看 ${esc(eu.m)} 的星等 ›</a>`:'<span class="s">歐洲沒賣或沒測</span>'}</span></div>
+    <div class="s" style="margin:8px 0 4px">主動安全（✓ 全車系標配　◐ 部分等級有　✗ 沒有）</div>
+    <div class="chips">${ab?`<span class="b" style="cursor:default">🎈 氣囊 ${esc(ab[1]||'—')}</span>`:''}${eqI('AEB 自動緊急煞車','AEB自動緊急煞車')}${eqI('ACC 跟車巡航','車距維持巡航系統')}${eqI('車道偏移','車道偏移')}${eqI('盲點偵測',['盲點偵測','盲點偵測系統'])}${eqI('ESC 穩定控制','ESC電子穩定控制系統')}${eqI('倒車影像','倒車攝影系統')}</div>
+    ${tn?`<a class="lk s" target="_blank" rel="noopener" href="https://www.tncap.org.tw/SafetyRatings/Detail/${esc(tn.id)}">TNCAP 完整報告 ›</a>`:''}</div>`;
+  const dim=[['車長','mm'],['車寬','mm'],['車高','mm'],['軸距','mm'],['迴轉半徑','m'],['最小離地高度','mm'],['行李容積','L'],['車重','kg'],['油箱容量','L']];
+  const drow=([k,u])=>{const v=sv(S,k)||(k==='最小離地高度'?sv(S,'離地高度'):''),n=parseFloat(v),U=U6D[k];if(!v)return'';const d=U&&!isNaN(n)?n-U:null;
+    return`<tr><td class="s">${k.replace('最小','')}</td><td style="text-align:right"><b>${esc(v.replace(/ ?(mm|kg|m|litre)$/,''))}</b> <span class="s">${u}</span></td><td style="text-align:right" class="s">${U??''}</td><td style="text-align:right">${d==null?'':Math.abs(d)<(u==='m'?.05:5)?'<span class="s">差不多</span>':`<b style="color:var(${k==='迴轉半徑'||k==='車重'?(d<0?'--grn':'--red'):'--acc'})">${d>0?'+':'−'}${u==='m'?Math.abs(d).toFixed(1):nf(Math.abs(d))}</b>`}</td></tr>`};
+  const L=spn(S,'車長'),W=spn(S,'車寬'),T=spn(S,'迴轉半徑');
+  const size=`<div class="box"><h3>尺寸與好不好開</h3>
+    <table style="width:100%;border-collapse:collapse;font-size:14px"><tr class="s"><td></td><td style="text-align:right">這台</td><td style="text-align:right">U6</td><td style="text-align:right">比 U6</td></tr>${dim.map(drow).join('')}</table>
+    <div class="s" style="margin-top:8px">${[L&&`車長 ${nf(L)} mm：${L<4300?'小車，巷弄、路邊停車最輕鬆':L<4600?'標準停車格（5.0–5.5 m）很從容':L<4800?'一般停車格 OK，老社區窄格要小心':'大車，機械車位常有 4.7–5.0 m 長度限制'}`,W&&W>1900&&'車寬超過 1.9 m，窄巷會車、機械車位要注意',T&&`迴轉半徑 ${T} m：${T<=5.2?'很好迴轉':T<=5.6?'一般':'偏大，U 轉、窄巷要多倒一次'}（U6 是 5.7）`].filter(Boolean).join('；')}。</div></div>`;
+  const P=[['動力系統'],['排氣量'],['引擎最大馬力','引擎馬力'],['引擎最大扭力','引擎扭力'],['最大綜效馬力','綜效馬力'],['電池總容量','電池'],['純電池里程','純電里程'],['變速系統'],['傳動方式'],['平均油耗','官方油耗'],['能源效率等級','能效等級'],['輪胎尺寸','輪胎'],['前輪懸吊','前懸吊'],['後輪懸吊','後懸吊'],['乘客數'],['產地'],['製造廠']];
+  const pw=`<div class="box"><h3>動力與規格</h3>${P.map(([k,t])=>{const v=sv(S,k);return v?`<div class="row"><span class="s">${t||k}</span><span style="text-align:right">${esc(v)}</span></div>`:''}).join('')}</div>`;
+  const tr=S.t?.length?`<div class="box"><h3>等級與價格 <span class="s">${S.t.length} 個等級</span></h3>${S.t.map(([a,b])=>`<div class="row"><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('')}</div>`:'';
+  return safe+size+pw+tr+`<div class="box s">規格來源：U-CAR 新車規格與配備頁（${esc(CSPEC.upd)} 更新，價格與配備以原廠為準）；安全評等：TNCAP、Euro NCAP。<a class="lk" target="_blank" rel="noopener" href="${esc(S.o.u.replace('/overall','/spec'))}">U-CAR 規格頁 ›</a></div>`}
+// 持有 10 年：逐項花費、會遇到的保養大項、第 10 年大概賣多少
+function costBox(r,q){const S=CSPEC?specOf(r,q):null,Y=10,re=r.ev?0:(u6c(r.c.q,'eff')??r.eff*(r.ft!=='汽油'&&r.ft!=='柴油'?.85:Math.min(1,u6v('eff',9.5)/U6.eff))),np=u6c(r.c.q,'np'),P=(np??r.min)*1e4;
+  const o=own(r,{price:P,yrs:Y,kmY:pk.km,down:Math.min(pk.down*1e4,P),rate:u6v('rate',3)/100});if(!r.ev)o.energy=pk.km*Y/re*pk.gas;o.total=o.loss+o.energy+o.tax+o.maint+o.risk+o.ins+o.wear+o.intr+o.fees;
+  const km=pk.km*Y,tire=(()=>{const t=sv(S,'輪胎尺寸'),m=String(t).match(/R\s?(\d\d)/g);const inch=m?Math.max(...m.map(x=>+x.replace(/\D/g,''))):r.body==='休旅'?18:17;return[inch,inch<=16?12000:inch===17?15000:inch===18?20000:inch===19?26000:32000]})();
+  const hy=!r.ev&&r.ft!=='汽油'&&r.ft!=='柴油',it=[
+    ['定期保養（機油、濾芯、檢查）',r.ev?Math.round(km/20000):Math.round(km/10000),r.ev?2500:3500,r.ev?'電車約 2 萬 km 一次':'約 1 萬 km 或 1 年一次'],
+    [`輪胎（${tire[0]} 吋，一套 4 條）`,Math.floor(km/50000),tire[1],'約 5 萬 km 或 5 年換一次'],
+    ['12V 電瓶',3,r.ev||hy?6000:4000,'約 3 年一顆'],
+    ['煞車來令片',Math.floor(km/(r.ev||hy?70000:40000)),3500,r.ev||hy?'有動能回收，磨得慢':'約 4 萬 km'],
+    ['煞車油',5,1200,'2 年一次'],
+    ...(r.ev?[]:[['變速箱油',Math.floor(km/60000),4000,'約 6 萬 km'],['火星塞',Math.floor(km/80000),4500,'約 8 萬 km']]),
+    ['冷卻液',2,2500,'4–5 年一次'],['冷氣濾網、雨刷',Y,900,'每年'],['驗車',5,450,'出廠滿 5 年後每年 1 次'],
+    ...(hy?[['油電大電池（看狀況，不一定會換）',0,80000,'原廠多保固 8 年／16 萬 km']]:[]),...(r.ev?[['動力電池（看狀況）',0,250000,'多保固 8 年／16 萬 km，衰退到約 70–80% 才考慮換']]:[])];
+  const itT=it.reduce((s,[,n,c])=>s+n*c,0),yr=x=>nf(x/Y);o.maint=itT;o.wear=0;o.total=o.loss+o.energy+o.tax+o.maint+o.risk+o.ins+o.intr+o.fees;const Lr=[['折舊',o.loss,`${nf(P/1e4,1)} 萬 → 第 10 年約 ${nf(o.resale/1e4,1)} 萬`],[r.ev?'電費':'油錢',o.energy,r.ev?`${r.eff} 度／百 km`:`實際約 ${re.toFixed(1)} km/L、油價 ${pk.gas}`],['牌照稅＋燃料稅',o.tax,r.ev?'電車免稅到 2030 年底，之後依馬力':''],['保險',o.ins,'強制險＋車體／第三人，車越舊越便宜'],['保養與耗材',o.maint,'輪胎、電瓶、煞車、油品…明細在下面'],['維修預留',o.risk,'不在保養表上的故障：5 年後小修、8 年後大修機率上升'],['貸款利息',o.intr,`頭期 ${nf(pk.down)} 萬、5 年`],['領牌規費',o.fees,'']];
+  return`<div class="box"><h3>持有 10 年要花多少</h3><div class="s" style="margin-bottom:8px">一年 ${nf(pk.km)} km、新車 ${nf(P/1e4,1)} 萬（${np==null?'最低等級':'你填的成交價'}）；年里程、油價、頭期在「跟 U6 比 → 假設」改。</div>
+    <div class="r" style="gap:18px;margin-bottom:8px"><span><span class="s">10 年總花費</span><br><b style="font-size:26px">${nf(o.total/1e4,1)} 萬</b></span><span><span class="s">平均每月</span><br><b style="font-size:20px">${nf(o.total/Y/12)}</b></span><span><span class="s">每公里</span><br><b style="font-size:20px">${nf(o.total/km,1)}</b></span><span><span class="s">第 10 年賣掉</span><br><b style="font-size:20px;color:var(--grn)">${nf(o.resale/1e4,1)} 萬</b> <span class="s">${Math.round(o.resale/P*100)}%</span></span></div>
+    <table style="width:100%;border-collapse:collapse;font-size:14px"><tr class="s"><td></td><td style="text-align:right">10 年</td><td style="text-align:right">平均每年</td></tr>
+    ${Lr.filter(x=>x[1]>0).map(([t,v,n])=>`<tr><td>${t}${n?`<br><span class="s" style="font-size:11.5px">${n}</span>`:''}</td><td style="text-align:right"><b>${nf(v)}</b></td><td style="text-align:right" class="s">${yr(v)}</td></tr>`).join('')}
+    <tr><td><b>合計</b></td><td style="text-align:right"><b>${nf(o.total)}</b></td><td style="text-align:right"><b>${yr(o.total)}</b></td></tr></table>
+    <div class="s" style="margin-top:6px">折舊佔 ${Math.round(o.loss/o.total*100)}%、${r.ev?'電':'油'}錢 ${Math.round(o.energy/o.total*100)}%。停車費、過路費、罰單、改裝沒算。</div></div>
+  <div class="box"><h3>10 年會遇到的保養大項</h3><div class="s" style="margin-bottom:6px">總共約 ${nf(km/1e4,1)} 萬 km。一般保養廠行情估，原廠會貴 2–4 成。</div>
+    ${it.map(([t,n,c,note])=>`<div class="row"><span>${t}<br><span class="s">${note}</span></span><span style="text-align:right">${n?`${n} 次 × ${nf(c)}<br><b>${nf(n*c)}</b>`:`<span class="s">可能 ${nf(c)}</span>`}</span></div>`).join('')}
+    <div class="row"><span><b>合計（＝上面的「保養與耗材」）</b></span><b>${nf(itT)}</b></div><div class="s">「可能」的大電池不算進合計；真的要換時再加。</div></div>`}
+
+const CDT=[['ov','總覽'],['spec','規格・安全'],['cost','10 年成本'],['u6','跟 U6 比'],['drive','開起來'],['used','買二手'],['rival','同級']];
+function cdTabs(r,q,c,N,rv){if(!CSPEC)getSpec();const S=CSPEC?specOf(r,q):null,{tn,eu}=CSPEC?ncapOf(r,q,S):{};
+  const bar=`<div class="chips cdt" style="position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0;margin:0 0 8px">${CDT.map(([k,t])=>`<button class="b ${cdtab===k?'on':''}" data-cdt="${k}">${t}</button>`).join('')}</div>`;
+  const facts=S?`<div class="box"><div class="np ctag">${[sv(S,'車長')&&`📏 ${sv(S,'車長').replace(' mm','')}×${(sv(S,'車寬')||'').replace(' mm','')}×${(sv(S,'車高')||'').replace(' mm','')}`,sv(S,'軸距')&&`↔ 軸距 ${sv(S,'軸距')}`,sv(S,'迴轉半徑')&&`↻ 迴轉 ${sv(S,'迴轉半徑')}`,sv(S,'行李容積')&&`🧳 ${sv(S,'行李容積').replace('litre','L')}`,tn&&`🛡 TNCAP ${tn.st}★`,sv(S,'產地')&&`🏭 ${sv(S,'產地')}`].filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join('')}</div><button class="lk s" data-cdt="spec">看完整規格與安全 ›</button></div>`:'';
+  let b='';
+  if(cdtab==='ov')b=`${facts}${introBox(q)}<div class="box">${pkCard(r)}</div>${c?`<div class="box"><h3 style="margin-bottom:6px">整理好的資料</h3>${curHTML(c)}</div>`:''}${N.length>4?`<div class="box"><h3>全部新聞（近 30 天）</h3>${N.map(x=>cnRow(x)).join('')}</div>`:''}`;
+  if(cdtab==='spec')b=specBox(r,q);
+  if(cdtab==='cost')b=costBox(r,q);
+  if(cdtab==='u6')b=u6Box(r);
+  if(cdtab==='drive')b=feelBox(q)+driveBox(r);
+  if(cdtab==='used')b=ucBox(r);
+  if(cdtab==='rival')b=`<div class="s" style="margin-bottom:6px">同樣是${r.body}、起價差 ±25% 的別牌車，共 ${rv.length} 台。</div>${rv.length?`<div class="box">${pkCmp([r,...rv.slice(0,5)])}</div><div class="box">${rowList(rv)}</div>`:'<div class="box s">這個價位、車型沒有其他廠牌的車。</div>'}`;
+  return bar+b}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-cdt]');if(!b)return;cdtab=b.dataset.cdt;draw();const t=document.querySelector('.cdt');if(t&&t.getBoundingClientRect().top<0)t.scrollIntoView()});
 function carDet(q){
   pkRows();const r=rowOf(q),c=CARS.find(x=>x.q===bq(q)),VS=r?.c.base?pkLast.filter(x=>x.c.base===r.c.base).sort((a,b)=>a.min-b.min):[],n=r?.c.n||c?.n||q,rv=r?pkRivals(r):[],N=cnOf(q);
   return`<div class="r" style="margin-bottom:10px"><button class="b" data-a="cdback">← ${cstk.length?esc((rowOf(cstk.at(-1))?.c.n||cstk.at(-1)).replace(/（電車）/,'')):'返回'}</button><h1 class="g" style="font-size:22px;margin:0">${esc(n)}</h1>${favBtn(q)}</div>
   ${VS.length>1?`<div class="chips" style="margin:-2px 0 10px"><span class="s" style="align-self:center">動力版本：</span>${VS.map(x=>`<button class="b ${x===r?'on':''}" data-vq="${esc(x.c.q)}">${esc(x.c.vl)}・${nf(x.min,1)} 萬起・${x.m} 分</button>`).join('')}</div>`:''}
   ${r?`<div class="box"><div class="r" style="gap:18px;align-items:baseline"><span><span class="s">綜合分數</span><br><b style="font-size:30px">${r.m}</b> <span class="s">全體第 ${r.rk} 名</span></span><span><span class="s">價格</span><br><b style="font-size:20px">${nf(r.min,1)}${r.max>r.min?'–'+nf(r.max,1):''} 萬</b></span><span><span class="s">月負擔</span><br><b style="font-size:20px;color:${r.month>pk.month?'var(--red)':'inherit'}">${nf(r.month)}</b></span></div>${r.why.length?`<div class="late" style="margin-top:6px">不符合你的條件：${r.why.join('、')}</div>`:''}<div class="s" style="margin-top:4px">分數用「挑車」分頁的權重算，改權重這裡會跟著變。</div></div>
-  ${introBox(q)}${feelBox(q)}${u6Box(r)}${driveBox(r)}<div class="box">${pkCard(r)}</div>${ucBox(r)}`:`${catOf(q)?catDet(catOf(q)):''}${introBox(q)}<div class="box"><div class="gal" data-gq="${esc(q)}"></div>${carLinks(q)}</div>`}
-  ${c?`<div class="box"><h3 style="margin-bottom:6px">整理好的資料</h3>${curHTML(c)}</div>`:''}
-  ${N.length>4?`<div class="box"><h3>全部新聞（近 30 天）</h3>${N.map(x=>cnRow(x)).join('')}</div>`:''}
-  ${r?`<h2>同級比較</h2><div class="s" style="margin-bottom:6px">同樣是${r.body}、起價差 ±25% 的別牌車，共 ${rv.length} 台。</div>${rv.length?`<div class="box">${pkCmp([r,...rv.slice(0,5)])}</div><div class="box">${rowList(rv)}</div>`:'<div class="box s">這個價位、車型沒有其他廠牌的車。</div>'}`:''}`;
+  ${cdTabs(r,q,c,N,rv)}`:`${catOf(q)?catDet(catOf(q)):''}${introBox(q)}${specBox(null,q)}<div class="box"><div class="gal" data-gq="${esc(q)}"></div>${carLinks(q)}</div>`}
+  ${!r&&c?`<div class="box"><h3 style="margin-bottom:6px">整理好的資料</h3>${curHTML(c)}</div>`:''}`;
 }
 function carFind(){
   const q=cfq.trim().toLowerCase().replace(/[\s-]/g,''),hit=q?pkLast.filter(r=>(r.c.n+' '+r.c.q).toLowerCase().replace(/[\s-]/g,'').includes(q)):[];
