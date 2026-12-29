@@ -915,12 +915,38 @@ function costBox(r,q){const S=CSPEC?specOf(r,q):null,Y=10,re=r.ev?0:(u6c(r.c.q,'
     ${it.map(([t,n,c,note])=>`<div class="row"><span>${t}<br><span class="s">${note}</span></span><span style="text-align:right">${n?`${n} 次 × ${nf(c)}<br><b>${nf(n*c)}</b>`:`<span class="s">可能 ${nf(c)}</span>`}</span></div>`).join('')}
     <div class="row"><span><b>合計（＝上面的「保養與耗材」）</b></span><b>${nf(itT)}</b></div><div class="s">「可能」的大電池不算進合計；真的要換時再加。</div></div>`}
 
-const CDT=[['ov','總覽'],['spec','規格・安全'],['cost','10 年成本'],['u6','跟 U6 比'],['drive','開起來'],['used','買二手'],['rival','同級']];
+
+/* ===== 歷代（查於 2026-12-29；台灣售價、接單數取自台灣馬自達 12/17 新年式發表） ===== */
+const GENS={'Mazda MX-5':{note:'1989 年問世，前置後驅、雙門雙座、自然進氣，一代比一代重，到第四代又減回來。台灣 2015 年第四代才有原廠正式代理，前三代都是貿易商進口或老車，現在算收藏品，價格看車況。',g:[
+ {c:'NA',y:'1989–1997',q:'~Mazda MX-5 NA',yr:'1989-1998',e:'1.6 B6（116–120ps）／1993 起 1.8 BP（130ps 上下）',w:'約 940–990 kg',t:'5 速手排、4 速自排',
+  s:'跳燈＋圓滾滾的車身，致敬 60 年代英國小跑車。Mazda 用一根鋁製 PPF（Power Plant Frame）把變速箱跟後差速器硬連起來，油門一踩，車身反應就很直接。這就是「人馬一體」的源頭。',
+  k:'認法：跳燈、圓尾燈。日本叫 Eunos Roadster。',b:'車齡 30 年以上：鏽、軟頂老化、橡膠件都要換。早期沒有氣囊、沒有 ABS。'},
+ {c:'NB',y:'1998–2005',q:'~Mazda MX-5 NB',yr:'1997-2006',e:'1.6／1.8；2001 小改後 1.8 加上可變汽門，140–160ps',w:'約 1,000–1,070 kg',t:'5／6 速手排、4 速自排',
+  s:'因為行人保護和重量，跳燈改成固定式大燈。車身剛性加強，後期有 6 速手排。美國賣過原廠渦輪版 Mazdaspeed MX-5，日本有固定硬頂的 Coupe 版。',
+  k:'認法：固定式杏仁眼大燈、尾燈變細長。',b:'前縱樑、門檻、後輪拱最容易鏽，先看底盤。'},
+ {c:'NC',y:'2005–2015',q:'~Mazda MX-5 NC',yr:'2005-2015',e:'2.0 MZR（日規 170ps）／歐規 1.8',w:'約 1,100–1,170 kg',t:'5／6 速手排、6 速自排',
+  s:'全新平台，後輪改多連桿，車子變大、變舒服，是最重的一代。2006 年推出 PRHT 電動硬頂，約 12 秒開合，從此一年四季都能開。',
+  k:'認法：輪拱外擴、前臉「笑臉」水箱罩（2008 年後更明顯）。',b:'四代裡最舒服、最好坐；台灣當年沒有原廠代理，只能找貿易商進口的車。'},
+ {c:'ND',y:'2015–現在',q:'~Mazda MX-5 ND',yr:'2014-2030',e:'台灣是 2.0 Skyactiv-G，2019 年式起 184ps／7,000rpm、紅線 7,500；國外另有 1.5（131ps）',w:'台灣軟頂 1,066 kg',t:'6 速手排；RF 是 6 速手自排',
+  s:'回歸輕量：比 NC 輕約 100 kg，車長只有 3,915 mm，比 NA 還短。2016 年加入 RF 電動硬頂跑背。2023 年底小改（俗稱 ND3），換了新頭尾燈和 8.8 吋螢幕，手排加入非對稱限滑差速器和 DSC-TRACK 賽道模式。',
+  k:'認法：魂動設計的細長頭燈；RF 是車頂後半固定的跑背造型。',b:'台灣 2027 年式：軟頂 140 萬、RS 150 萬（Bilstein、Recaro）、RF 159 萬，新色鈦鋅綠。2026 年 1–11 月接單 400 多張，創新高，手排過半。'},
+ {c:'下一代',y:'未定',q:'Mazda Iconic SP',e:'概念車 Iconic SP：轉子引擎增程＋電動（概念數據 370ps）',w:'概念 1,450 kg',t:'—',
+  s:'2023 東京車展的概念跑車，2026 台北車展有來台灣展出。下一代 MX-5 會不會長這樣、要不要電動化，Mazda 都還沒定案。',k:'還沒量產。',b:'現在買 ND 就是買最後幾年的純油手排小跑車。'}]}};
+const genOf=q=>GENS[bq(q)]||GENS[q];
+function genBox(q){const G=genOf(q);if(!G)return'';const n=bq(q);
+  return`<div class="box"><div class="s" style="line-height:1.7">${esc(G.note)}</div><div class="chips" style="margin-top:8px">${G.g.map((x,i)=>`<a class="b" href="#gen${i}" onclick="document.getElementById('gen${i}').scrollIntoView({behavior:'smooth'});return false">${esc(x.c)}・${esc(x.y)}</a>`).join('')}</div></div>
+  ${G.g.map((x,i)=>`<div class="box" id="gen${i}"><h3 style="margin:0">${esc(n)} ${esc(x.c)} <span class="s">${esc(x.y)}</span></h3>
+   <div class="gal" data-gq="${esc(x.q)}"${x.yr?` data-y="${x.yr}"`:''}></div>
+   <div class="np ctag"><span>🔧 ${esc(x.e)}</span><span>⚖ ${esc(x.w)}</span><span>⚙ ${esc(x.t)}</span></div>
+   <p style="line-height:1.75;margin:8px 0">${esc(x.s)}</p><div class="s">👀 ${esc(x.k)}</div><div class="s" style="margin-top:4px">💡 ${esc(x.b)}</div>
+   <a class="lk s" target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(n+' '+(x.c==='下一代'?'Iconic SP':x.c))}">看更多照片 ›</a></div>`).join('')}`}
+const CDT=[['ov','總覽'],['gen','歷代'],['spec','規格・安全'],['cost','10 年成本'],['u6','跟 U6 比'],['drive','開起來'],['used','買二手'],['rival','同級']];
 function cdTabs(r,q,c,N,rv){if(!CSPEC)getSpec();const S=CSPEC?specOf(r,q):null,{tn,eu}=CSPEC?ncapOf(r,q,S):{};
-  const bar=`<div class="chips cdt" style="position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0;margin:0 0 8px">${CDT.map(([k,t])=>`<button class="b ${cdtab===k?'on':''}" data-cdt="${k}">${t}</button>`).join('')}</div>`;
+  const bar=`<div class="chips cdt" style="position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0;margin:0 0 8px">${CDT.filter(([k])=>k!=='gen'||genOf(q)).map(([k,t])=>`<button class="b ${cdtab===k?'on':''}" data-cdt="${k}">${t}</button>`).join('')}</div>`;
   const facts=S?`<div class="box"><div class="np ctag">${[sv(S,'車長')&&`📏 ${sv(S,'車長').replace(' mm','')}×${(sv(S,'車寬')||'').replace(' mm','')}×${(sv(S,'車高')||'').replace(' mm','')}`,sv(S,'軸距')&&`↔ 軸距 ${sv(S,'軸距')}`,sv(S,'迴轉半徑')&&`↻ 迴轉 ${sv(S,'迴轉半徑')}`,sv(S,'行李容積')&&`🧳 ${sv(S,'行李容積').replace('litre','L')}`,tn&&`🛡 TNCAP ${tn.st}★`,sv(S,'產地')&&`🏭 ${sv(S,'產地')}`].filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join('')}</div><button class="lk s" data-cdt="spec">看完整規格與安全 ›</button></div>`:'';
   let b='';
-  if(cdtab==='ov')b=`${facts}${introBox(q)}<div class="box">${pkCard(r)}</div>${c?`<div class="box"><h3 style="margin-bottom:6px">整理好的資料</h3>${curHTML(c)}</div>`:''}${N.length>4?`<div class="box"><h3>全部新聞（近 30 天）</h3>${N.map(x=>cnRow(x)).join('')}</div>`:''}`;
+  if(cdtab==='ov')b=`${genOf(q)?`<button class="box lk" style="display:block;width:100%;text-align:left" data-cdt="gen">📸 看歷代 ${genOf(q).g.length} 代（照片、規格、怎麼認） ›</button>`:''}${facts}${introBox(q)}<div class="box">${pkCard(r)}</div>${c?`<div class="box"><h3 style="margin-bottom:6px">整理好的資料</h3>${curHTML(c)}</div>`:''}${N.length>4?`<div class="box"><h3>全部新聞（近 30 天）</h3>${N.map(x=>cnRow(x)).join('')}</div>`:''}`;
+  if(cdtab==='gen')b=genBox(q);
   if(cdtab==='spec')b=specBox(r,q);
   if(cdtab==='cost')b=costBox(r,q);
   if(cdtab==='u6')b=u6Box(r);
@@ -1030,10 +1056,10 @@ const galC={};
 async function gallery(q,el,any){
   if(!el||el.dataset.q===q)return;el.dataset.q=q;el.innerHTML='<span class="s">照片載入中…</span>';
   try{
-    const p=galC[q]||=fetch('https://commons.wikimedia.org/w/api.php?'+new URLSearchParams({action:'query',format:'json',origin:'*',generator:'search',gsrnamespace:6,gsrlimit:24,gsrsearch:`intitle:"${q.replace(/"/g,'')}" filetype:bitmap`,prop:'imageinfo',iiprop:'url|extmetadata|size',iiurlwidth:640,iiextmetadatafilter:'Artist|LicenseShortName'})).then(r=>r.json());
+    const p=galC[q]||=fetch('https://commons.wikimedia.org/w/api.php?'+new URLSearchParams({action:'query',format:'json',origin:'*',generator:'search',gsrnamespace:6,gsrlimit:24,gsrsearch:q.startsWith('~')?q.slice(1)+' filetype:bitmap':`intitle:"${q.replace(/"/g,'')}" filetype:bitmap`,prop:'imageinfo',iiprop:'url|extmetadata|size',iiurlwidth:640,iiextmetadatafilter:'Artist|LicenseShortName'})).then(r=>r.json());
     const j=await p;if(el.dataset.q!==q)return;
-    const year=t=>Math.max(0,...(t.match(/20[12]\d/g)||[]).map(Number));
-    const l=Object.values(j.query?.pages||{}).filter(x=>x.imageinfo?.[0]?.thumburl&&(any||x.imageinfo[0].width>x.imageinfo[0].height)).sort((a,b)=>year(b.title)-year(a.title)).slice(0,10);
+    const year=t=>Math.max(0,...(t.match(/(?:19[89]|20[0-3])\d/g)||[]).map(Number)),[y0,y1]=(el.dataset.y||'').split('-').map(Number);
+    const l=Object.values(j.query?.pages||{}).filter(x=>x.imageinfo?.[0]?.thumburl&&(any||x.imageinfo[0].width>x.imageinfo[0].height)&&(!y0||!year(x.title)||year(x.title)>=y0-1&&year(x.title)<=y1+1)).sort((a,b)=>year(b.title)-year(a.title)).slice(0,10);
     const txt=h=>new DOMParser().parseFromString(h||'','text/html').body.textContent.trim();
     el.innerHTML=l.length?l.map(x=>{const i=x.imageinfo[0],m=i.extmetadata||{};return`<figure><a href="${esc(http(i.descriptionurl))}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(http(i.thumburl))}" alt="${esc(x.title.replace(/^File:|\.\w+$/g,''))}"></a><figcaption>${esc(x.title.replace(/^File:|\.\w+$/g,''))}｜${esc(txt(m.Artist?.value).slice(0,30))} ${esc(m.LicenseShortName?.value)}</figcaption></figure>`}).join(''):'<span class="s">沒有免費圖庫照片，按「看更多照片」</span>';
   }catch{delete galC[q];el.dataset.q='';el.innerHTML='<span class="s">照片載入失敗</span>'}
