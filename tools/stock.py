@@ -42,7 +42,15 @@ def tick(force=False):
     if not codes: print('watch.json 沒有股票'); return False
     open_hr = now.weekday() < 5 and (9, 0) <= (now.hour, now.minute) <= (13, 45)
     new_code = any(c not in q for c in codes)
-    if not (open_hr or new_code or force):
+    # GitHub 排程常晚好幾小時才跑：收盤後如果今天的收盤價還沒抓，就補抓一次；隔天開盤前補前一個交易日
+    last_td = now if now.weekday() < 5 and (now.hour, now.minute) >= (13, 31) else None
+    if last_td is None:
+        last_td = now - datetime.timedelta(days=1)
+        while last_td.weekday() >= 5: last_td -= datetime.timedelta(days=1)
+    ltd = last_td.strftime('%Y%m%d')
+    close_due = any((q.get(c) or {}).get('d', '') < ltd for c in codes) and (old.get('closeTry') or '') < now.strftime('%Y%m%d%H')
+    if close_due: old['closeTry'] = now.strftime('%Y%m%d%H'); print('補抓收盤', ltd)
+    if not (open_hr or new_code or force or close_due):
         print('沒開盤，不抓'); return False
 
     # ---- 即時價 ----
@@ -117,6 +125,7 @@ def tick(force=False):
             for it in x.iter('item'):
                 t = H.unescape(it.findtext('title') or ''); sname = it.findtext('source') or ''
                 if sname and t.endswith(' - ' + sname): t = t[:-len(sname) - 3]
+                if RE.search(r'一覽表|排行榜|買超個股|賣超個股|漲幅排行|跌幅排行|熱門股排行|成交量排行', t): continue
                 kk = RE.sub(r'\W', '', t)[:16]
                 if kk in seen: continue
                 seen.add(kk)

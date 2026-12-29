@@ -1469,6 +1469,19 @@ function spark(w,o){
   const X=i=>i/(h.length-1)*300,Y=v=>70-(v-lo)/(hi-lo)*70;
   return`<svg viewBox="0 0 300 70" preserveAspectRatio="none" class="spk" aria-hidden="true">${ref.filter(([v])=>v>=lo&&v<=hi).map(([v,c])=>`<line x1="0" x2="300" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="${c}" stroke-dasharray="4 4"/>`).join('')}<polyline fill="none" stroke="#12473f" stroke-width="2" points="${h.map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' ')}"/><circle cx="300" cy="${Y(h.at(-1)).toFixed(1)}" r="3.5" fill="#12473f"/></svg><div class="s" style="font-size:12px">近 ${h.length} 個交易日${ref.length?'，虛線：<span style="color:#b8860b">提醒價</span>'+(pos.price?`、<span style="color:${pos.type==='sold'?'#5b5bd6':'#555'}">${pos.type==='sold'?'賣出價':'成本'}</span>`:''):''}</div>`;
 }
+
+// 這檔今天怎麼了：跟大盤比、漲跌停、位置、連漲連跌、新聞關鍵字（規則判斷，不是投資建議）
+const WHYK=[['法說','法說會'],['營收','營收'],['財報|EPS|獲利|毛利','財報／獲利'],['目標價|調降|降評|下修','法人調降'],['調升|升評|上修','法人調升'],['外資.{0,4}賣|賣超','外資賣'],['外資.{0,4}買|買超','外資買'],['出口管制|關稅|制裁','政策'],['除息|除權|配息','除權息'],['處置|注意股|警示','處置／注意股'],['減資|增資|私募','資本變動'],['訂單|接單|擴產','訂單'],['跌停','跌停'],['漲停','漲停']];
+function stkWhy(w,o){if(!o?.p||!o.y)return'';const pc=(o.p/o.y-1)*100,X=stk.q?.idx||{},M=X[o.ex==='otc'?'OTC':'TWSE']||X.TWSE,mp=M?.p&&M?.y&&M.d===o.d?(M.p/M.y-1)*100:null,h=(o.hist||[]).map(x=>x[1]),L=[];
+  if(o.dn&&o.p<=o.dn)L.push('<b class="dn">鎖跌停</b>');else if(o.up&&o.p>=o.up)L.push('<b class="up">鎖漲停</b>');
+  if(mp!=null){const d=pc-mp;L.push(`${o.ex==='otc'?'櫃買':'大盤'} ${pm(mp,1)}%，這檔 ${pm(pc,1)}%：${Math.abs(d)<1?'跟著大盤走':d<-3?'<b class="dn">比大盤弱很多</b>，多半是個股或族群利空':d<0?'比大盤弱一點':d>3?'<b class="up">比大盤強很多</b>，有個股題材':'比大盤強一點'}`)}
+  if(h.length>20){let k=0,s=Math.sign(o.p-h[h.length-2]);for(let i=h.length-1;i>0&&Math.sign(h[i]-h[i-1])===s&&s;i--)k++;if(k>=3)L.push(`連 ${k} ${s>0?'漲':'跌'}`);
+    const hi=Math.max(...h.slice(-60)),lo=Math.min(...h.slice(-60)),pos=(o.p-lo)/(hi-lo||1);L.push(`在近 60 日區間的 ${pos<.15?'<b>底部</b>':pos>.85?'<b>頂部</b>':Math.round(pos*100)+'% 位置'}（${nf(lo,2)}～${nf(hi,2)}）`);
+    const m20=h.slice(-20).reduce((a,b)=>a+b)/20;L.push(`${o.p>=m20?'站上':'跌破'}月線 ${nf(m20,2)}`)}
+  const N=stk.q?.news?.[w.code]||[],tags=[...new Set(N.flatMap(x=>WHYK.filter(([r])=>new RegExp(r).test(x.t)).map(([,t])=>t)))];
+  const top=N.find(x=>WHYK.some(([r])=>new RegExp(r).test(x.t)))||N[0];
+  return`<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--soft)"><b>${o.d===ymd(new Date()).replace(/-/g,'')?'今天':'上個交易日'}怎麼了</b><div class="s" style="margin-top:2px;line-height:1.6">${L.join('・')}</div>
+    ${tags.length?`<div class="s" style="margin-top:4px">新聞提到：${tags.map(t=>`<b>${t}</b>`).join('、')}</div>`:''}${top?`<a href="${esc(top.u)}" target="_blank" rel="noopener" class="s" style="display:block;margin-top:4px;color:var(--lnk)">「${esc(top.t)}」— ${esc(top.s)}</a>`:'<div class="s" style="margin-top:4px">近 3 天沒有相關新聞，波動多半跟大盤或族群有關。</div>'}</div>`}
 function stkCard(w,i){
   const o=stkQ(w.code),p=o.p,y=o.y,ch=p&&y?p-y:null,pos=w.pos||{},td=o.d===ymd(new Date()).replace(/-/g,'');let ps='';
   if(pos.type==='sold'&&pos.price){const d=p?(p-pos.price)*(pos.shares||0):null;
@@ -1479,7 +1492,7 @@ function stkCard(w,i){
   return`<div class="box"><div class="hd"><h3>${esc(w.name||o.n||w.code)} <span class="s">${esc(w.code)}${o.ex?' '+(o.ex==='otc'?'上櫃':'上市'):''}</span></h3><button class="lk" data-sk="${i}">編輯</button></div>
   ${p?`<div class="r" style="gap:14px;align-items:baseline"><b class="${upc(ch)}" style="font-size:34px;line-height:1.1;font-variant-numeric:tabular-nums">${nf(p,2)}</b><b class="${upc(ch)}">${ch!=null?(ch>0?'▲':ch<0?'▼':'')+nf(Math.abs(ch),2)+'（'+pm(ch/y*100,2)+'%）':''}</b><span class="s">${td?o.t?.slice(0,5)||'':'最後 '+(o.d||'').replace(/^\d{4}(\d\d)(\d\d)$/,'$1/$2')}${o.src==='yahoo'?' Yahoo':''}</span></div>
   <div class="np">${o.o?`<span>開 ${nf(o.o,2)}</span>`:''}${o.h?`<span>高 ${nf(o.h,2)}</span>`:''}${o.l?`<span>低 ${nf(o.l,2)}</span>`:''}${o.v?`<span>量 ${nf(o.v)} 張</span>`:''}${o.up&&td?`<span>漲停 ${nf(o.up,2)}</span>`:''}</div>${spark(w,o)}`:`<div class="s">${stk.w?.list?.some(x=>x.code===w.code)?'還沒抓到價（等下一次更新）':'這檔還沒存到雲端，存上去才會抓價和提醒'}</div>`}
-  ${ps}${lv?`<div class="s" style="margin-top:8px">到價提醒（穿越就通知）${w.pct?`、單日 ±${w.pct}%`:''}、漲跌停</div><div class="chips" style="margin-top:4px">${lv}</div>`:''}${w.note?`<div class="s" style="margin-top:6px">${esc(w.note)}</div>`:''}${(stk.q?.news?.[w.code]||[]).length?`<details class="sf"><summary class="s">近 3 天新聞 ${stk.q.news[w.code].length} 則</summary>${stk.q.news[w.code].map(x=>cnRow(x)).join('')}</details>`:''}</div>`;
+  ${stkWhy(w,o)}${ps}${lv?`<div class="s" style="margin-top:8px">到價提醒（穿越就通知）${w.pct?`、單日 ±${w.pct}%`:''}、漲跌停</div><div class="chips" style="margin-top:4px">${lv}</div>`:''}${w.note?`<div class="s" style="margin-top:6px">${esc(w.note)}</div>`:''}${(stk.q?.news?.[w.code]||[]).length?`<details class="sf"><summary class="s">近 3 天新聞 ${stk.q.news[w.code].length} 則</summary>${stk.q.news[w.code].map(x=>cnRow(x)).join('')}</details>`:''}</div>`;
 }
 function stkForm(){
   const i=stkEd,w=i==='new'?{code:'',name:'',pos:{},lv:[],pct:7}:stkList()[i],p=w.pos||{},f=(id,l,v,t='text',x='')=>`<label>${l}<input id="${id}" type="${t}" value="${esc(v??'')}" ${x}></label>`;

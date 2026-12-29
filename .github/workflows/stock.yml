@@ -2,6 +2,12 @@ name: 股票追蹤
 # GitHub 排程常延遲或整批丟掉，所以排很多個時段：任何一個先跑起來就一路抓到收盤（每 4 分鐘），其他的排隊後直接結束
 on:
   schedule:
+    # 開盤前就排（台灣 05:37–07:37，UTC 前一天）：GitHub 常延遲 5–6 小時，延遲後剛好落在盤中；準時跑的話會等到 9:00 再開始
+    - cron: '37 21 * * 0-4'
+    - cron: '7 22 * * 0-4'
+    - cron: '37 22 * * 0-4'
+    - cron: '7 23 * * 0-4'
+    - cron: '37 23 * * 0-4'
     - cron: '17 0 * * 1-5'
     - cron: '43 0 * * 1-5'
     - cron: '11 1 * * 1-5'
@@ -25,7 +31,7 @@ concurrency:
 jobs:
   quote:
     runs-on: ubuntu-latest
-    timeout-minutes: 340
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v5
       - run: python3 tools/stock.py
